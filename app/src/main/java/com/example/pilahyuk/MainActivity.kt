@@ -1,4 +1,3 @@
-
 package com.example.pilahyuk
 
 import android.content.Intent
@@ -8,7 +7,6 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import java.util.Locale
@@ -85,156 +83,96 @@ class MainActivity : AppCompatActivity() {
         // Pencarian sampah
         searchInput.addTextChangedListener(
             object : android.text.TextWatcher {
+
                 override fun beforeTextChanged(
-                    s: CharSequence?, start: Int, count: Int, after: Int
+                    s: CharSequence?,
+                    start: Int,
+                    count: Int,
+                    after: Int
                 ) {}
 
                 override fun onTextChanged(
-                    s: CharSequence?, start: Int, before: Int, count: Int
+                    s: CharSequence?,
+                    start: Int,
+                    before: Int,
+                    count: Int
                 ) {
                     searchWaste(s?.toString().orEmpty())
                 }
 
-                override fun afterTextChanged(s: android.text.Editable?) {}
+                override fun afterTextChanged(
+                    s: android.text.Editable?
+                ) {}
             }
         )
 
-
         // Kategori sampah
-        findViewById<Button>(R.id.btnOrganic).setOnClickListener {
-            showCategory(
-                if (isIndonesian) "Sampah Organik" else "Organic Waste",
-                if (isIndonesian)
-                    "Contoh: kulit buah, sisa makanan, sayuran dan daun.\n\nCara mengolah: jadikan kompos."
-                else
-                    "Examples: fruit peels, food scraps, vegetables and leaves.\n\nHow to manage: turn them into compost."
-            )
+        findViewById<View>(R.id.btnOrganic).setOnClickListener {
+            openCategory("organic")
         }
 
-        findViewById<Button>(R.id.btnPlastic).setOnClickListener {
-            showCategory(
-                if (isIndonesian) "Sampah Plastik" else "Plastic Waste",
-                if (isIndonesian)
-                    "Contoh: botol plastik dan kemasan.\n\nCara mengolah: bersihkan dan setorkan ke tempat daur ulang."
-                else
-                    "Examples: plastic bottles and packaging.\n\nHow to manage: clean and take them to a recycling center."
-            )
+        findViewById<View>(R.id.btnPlastic).setOnClickListener {
+            openCategory("plastic")
         }
 
-        findViewById<Button>(R.id.btnPaper).setOnClickListener {
-            showCategory(
-                if (isIndonesian) "Sampah Kertas" else "Paper Waste",
-                if (isIndonesian)
-                    "Contoh: koran, kardus dan kertas bekas.\n\nCara mengolah: jaga tetap kering dan daur ulang."
-                else
-                    "Examples: newspapers, cardboard and used paper.\n\nHow to manage: keep dry and recycle."
-            )
+        findViewById<View>(R.id.btnPaper).setOnClickListener {
+            openCategory("paper")
         }
 
-        findViewById<Button>(R.id.btnResidual).setOnClickListener {
-            showCategory(
-                if (isIndonesian) "Sampah Residu" else "Residual Waste",
-                if (isIndonesian)
-                    "Contoh: tisu bekas dan popok sekali pakai.\n\nCara mengolah: buang sesuai aturan setempat."
-                else
-                    "Examples: used tissues and disposable diapers.\n\nHow to manage: dispose according to local rules."
-            )
+        findViewById<View>(R.id.btnResidual).setOnClickListener {
+            openCategory("residual")
         }
 
-        // Bank sampah
+        // Bank Sampah
         findViewById<Button>(R.id.btnFindBank).setOnClickListener {
             startActivity(
                 Intent(this, BankMapActivity::class.java)
             )
         }
 
-        // Navigasi bawah
-        setupNavigation()
-
-        // Membuka halaman Scan
+        // Scan
         findViewById<Button>(R.id.btnScan).setOnClickListener {
-            startActivity(Intent(this, ScanActivity::class.java))
+            startActivity(
+                Intent(this, ScanActivity::class.java)
+            )
         }
 
+        // Profil
+        findViewById<TextView>(R.id.profileIcon).setOnClickListener {
+            startActivity(
+                Intent(this, ProfileActivity::class.java)
+            )
+        }
+    }
+
+    // Membuka halaman edukasi kategori
+    private fun openCategory(category: String) {
+        val intent = Intent(this, CategoryDetailActivity::class.java)
+        intent.putExtra("CATEGORY", category)
+
+        startActivity(intent)
+
+        overridePendingTransition(
+            android.R.anim.fade_in,
+            android.R.anim.fade_out
+        )
     }
 
     override fun onResume() {
         super.onResume()
 
-        // Ambil bahasa yang dipilih dari halaman Profil
         val preferences = getSharedPreferences(
             "PilahYukSettings",
             MODE_PRIVATE
         )
 
-        isIndonesian = preferences.getString("language", "id") == "id"
+        isIndonesian =
+            preferences.getString("language", "id") == "id"
 
-        // Perbarui seluruh teks Beranda
         updateLanguage()
     }
-    private fun setupNavigation() {
 
-        findViewById<TextView>(R.id.navHome).setOnClickListener {
-            updateNavigation(0)
-        }
-
-        findViewById<TextView>(R.id.navScan).setOnClickListener {
-            updateNavigation(1)
-            showComingSoon("Scan")
-        }
-
-        findViewById<TextView>(R.id.navLocation).setOnClickListener {
-            updateNavigation(2)
-            startActivity(
-                Intent(this, BankMapActivity::class.java)
-            )
-        }
-
-        findViewById<TextView>(R.id.navProfile).setOnClickListener {
-            val intent = Intent(this, ProfileActivity::class.java)
-            startActivity(intent)
-        }
-
-        findViewById<TextView>(R.id.profileIcon).setOnClickListener {
-            val intent = Intent(this, ProfileActivity::class.java)
-            startActivity(intent)
-        }
-    }
-
-    private fun updateNavigation(selected: Int) {
-
-        val navIds = listOf(
-            R.id.navHome,
-            R.id.navScan,
-            R.id.navLocation,
-            R.id.navProfile
-        )
-
-        navIds.forEachIndexed { index, id ->
-            val item = findViewById<TextView>(id)
-
-            item.setTextColor(
-                if (index == selected)
-                    android.graphics.Color.rgb(33, 131, 75)
-                else
-                    android.graphics.Color.rgb(130, 144, 132)
-            )
-
-            item.textSize = if (index == selected) 13f else 12f
-        }
-    }
-
-    private fun showComingSoon(feature: String) {
-        Toast.makeText(
-            this,
-            if (isIndonesian)
-                "Fitur $feature sedang dalam pengembangan."
-            else
-                "$feature feature is under development.",
-            Toast.LENGTH_SHORT
-        ).show()
-    }
-
+    // Pencarian sampah
     private fun searchWaste(input: String) {
 
         searchResults.removeAllViews()
@@ -247,6 +185,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val results = wasteItems.filter { item ->
+
             val terms = item.keywords + listOf(
                 item.nameEn,
                 item.nameId,
@@ -262,6 +201,7 @@ class MainActivity : AppCompatActivity() {
         searchResults.visibility = View.VISIBLE
 
         if (results.isEmpty()) {
+
             val message = TextView(this).apply {
                 text = if (isIndonesian)
                     "Sampah tidak ditemukan."
@@ -280,6 +220,7 @@ class MainActivity : AppCompatActivity() {
         results.forEach { item ->
 
             val resultButton = Button(this).apply {
+
                 text = if (isIndonesian)
                     "${item.nameId} — ${item.categoryId}"
                 else
@@ -288,10 +229,18 @@ class MainActivity : AppCompatActivity() {
                 isAllCaps = false
 
                 setOnClickListener {
-                    showCategory(
-                        if (isIndonesian) item.nameId else item.nameEn,
-                        if (isIndonesian) item.detailsId else item.detailsEn
-                    )
+
+                    when (item.categoryId) {
+                        "Sampah Organik" -> openCategory("organic")
+                        "Sampah Plastik" -> openCategory("plastic")
+                        "Sampah Kertas" -> openCategory("paper")
+                        "Sampah Residu" -> openCategory("residual")
+
+                        else -> showCategory(
+                            if (isIndonesian) item.nameId else item.nameEn,
+                            if (isIndonesian) item.detailsId else item.detailsEn
+                        )
+                    }
                 }
             }
 
@@ -299,8 +248,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showCategory(title: String, description: String) {
-
+    // Informasi singkat hasil pencarian tambahan
+    private fun showCategory(
+        title: String,
+        description: String
+    ) {
         AlertDialog.Builder(this)
             .setTitle(title)
             .setMessage(description)
@@ -311,13 +263,11 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    // Mengatur bahasa beranda
     private fun updateLanguage() {
 
-        findViewById<TextView>(R.id.welcomeText).text =
-            if (isIndonesian) "SELAMAT DATANG KEMBALI!"
-            else "WELCOME BACK!"
-
-        findViewById<TextView>(R.id.titleText).text = "PilahYuk 🌱"
+        findViewById<TextView>(R.id.titleText).text =
+            "PilahYuk 🌱"
 
         findViewById<TextView>(R.id.subtitleText).text =
             if (isIndonesian)
@@ -357,17 +307,17 @@ class MainActivity : AppCompatActivity() {
             else
                 "Choose a category to learn more."
 
-        findViewById<Button>(R.id.btnOrganic).text =
-            if (isIndonesian) "🍃\nOrganik" else "🍃\nOrganic\nWaste"
+        findViewById<TextView>(R.id.categoryOrganicName).text =
+            if (isIndonesian) "Organik" else "Organic"
 
-        findViewById<Button>(R.id.btnPlastic).text =
-            if (isIndonesian) "♻️\nPlastik" else "♻️\nPlastic\nWaste"
+        findViewById<TextView>(R.id.categoryPlasticName).text =
+            if (isIndonesian) "Plastik" else "Plastic"
 
-        findViewById<Button>(R.id.btnPaper).text =
-            if (isIndonesian) "📄\nKertas" else "📄\nPaper\nWaste"
+        findViewById<TextView>(R.id.categoryPaperName).text =
+            if (isIndonesian) "Kertas" else "Paper"
 
-        findViewById<Button>(R.id.btnResidual).text =
-            if (isIndonesian) "🗑️\nResidu" else "🗑️\nResidual\nWaste"
+        findViewById<TextView>(R.id.categoryResidualName).text =
+            if (isIndonesian) "Residu" else "Residual"
 
         findViewById<TextView>(R.id.bankTitle).text =
             if (isIndonesian)
@@ -399,20 +349,7 @@ class MainActivity : AppCompatActivity() {
             else
                 "Clean and dry recyclable items before placing them in the recycling bin."
 
-        findViewById<TextView>(R.id.navHome).text =
-            if (isIndonesian) "⌂\nBeranda" else "⌂\nHome"
-
-        findViewById<TextView>(R.id.navScan).text =
-            if (isIndonesian) "▣\nPindai" else "▣\nScan"
-
-        findViewById<TextView>(R.id.navLocation).text =
-            if (isIndonesian) "⌖\nLokasi" else "⌖\nLocation"
-
-        findViewById<TextView>(R.id.navProfile).text =
-            if (isIndonesian) "♙\nProfil" else "♙\nProfile"
-
-        updateNavigation(0)
-
+        // Memperbarui hasil pencarian
         searchWaste(searchInput.text.toString())
     }
 }

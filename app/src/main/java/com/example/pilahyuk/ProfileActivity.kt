@@ -1,7 +1,5 @@
-
 package com.example.pilahyuk
 
-import android.content.Intent
 import android.os.Bundle
 import android.widget.TextView
 import android.widget.Toast
@@ -36,7 +34,6 @@ class ProfileActivity : AppCompatActivity() {
         menuLanguage.setOnClickListener {
             isIndonesian = !isIndonesian
 
-            // Simpan pilihan bahasa
             preferences.edit()
                 .putString("language", if (isIndonesian) "id" else "en")
                 .apply()
@@ -107,26 +104,10 @@ class ProfileActivity : AppCompatActivity() {
                 Toast.LENGTH_SHORT
             ).show()
         }
-
-        // BOTTOM NAVIGATION
-        findViewById<TextView>(R.id.profileNavHome).setOnClickListener {
-            finish()
-        }
-
-        findViewById<TextView>(R.id.profileNavScan).setOnClickListener {
-            startActivity(Intent(this, ScanActivity::class.java))
-        }
-
-        findViewById<TextView>(R.id.profileNavLocation).setOnClickListener {
-            startActivity(Intent(this, BankMapActivity::class.java))
-        }
-
-        findViewById<TextView>(R.id.profileNavProfile).setOnClickListener {
-            // Sudah berada di halaman profil
-        }
     }
 
     private fun updateLanguage() {
+
         findViewById<TextView>(R.id.menuLanguage).text =
             if (isIndonesian) "🌐  Bahasa Indonesia"
             else "🌐  English"
@@ -158,11 +139,5 @@ class ProfileActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.menuPrivacy).text =
             if (isIndonesian) "🔒  Kebijakan Privasi"
             else "🔒  Privacy Policy"
-
-        findViewById<TextView>(R.id.profileNavLocation).text =
-            if (isIndonesian) "⌖\nLokasi" else "⌖\nLocation"
-
-        findViewById<TextView>(R.id.profileNavProfile).text =
-            if (isIndonesian) "●\nProfil" else "●\nProfile"
     }
 }
