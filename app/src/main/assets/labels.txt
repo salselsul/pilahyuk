@@ -1,0 +1,4 @@
+0 Organik
+1 Plastik
+2 Kertas
+3 Residu
