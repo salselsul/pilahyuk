@@ -1,0 +1,368 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F5F8F6"
+    android:fillViewport="true"
+    android:scrollbars="none">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="780dp">
+
+        <!-- HEADER -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="235dp"
+            android:orientation="vertical"
+            android:paddingStart="22dp"
+            android:paddingEnd="22dp"
+            android:paddingTop="28dp"
+            android:background="@drawable/bg_login_header">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/ivLogo"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:scaleType="fitCenter"
+                    android:contentDescription="Logo PilahYuk"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="9dp"
+                    android:text="PilahYuk"
+                    android:textColor="#FFFFFF"
+                    android:textSize="18sp"
+                    android:textStyle="bold"/>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvHeaderTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="Selamat Datang!"
+                android:textColor="#FFFFFF"
+                android:textSize="23sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:id="@+id/tvHeaderDescription"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:text="Masuk untuk mencatat riwayat pilah sampah dan temukan bank sampah terdekat."
+                android:textColor="#E7FFF4"
+                android:textSize="13sp"
+                android:lineSpacingExtra="3dp"/>
+        </LinearLayout>
+
+        <!-- KARTU FORM -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="22dp"
+            android:layout_marginEnd="22dp"
+            android:layout_marginTop="185dp"
+            android:layout_marginBottom="25dp"
+            android:orientation="vertical"
+            android:padding="20dp"
+            android:background="@drawable/bg_login_card"
+            android:elevation="5dp">
+
+            <!-- TAB MASUK DAN DAFTAR -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="43dp"
+                android:orientation="horizontal"
+                android:padding="3dp"
+                android:background="@drawable/bg_login_tab">
+
+                <TextView
+                    android:id="@+id/tabLogin"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="Masuk"
+                    android:textColor="#17251F"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_tab_active"/>
+
+                <TextView
+                    android:id="@+id/tabRegister"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="Daftar"
+                    android:textColor="#69736D"
+                    android:textSize="13sp"
+                    android:textStyle="bold"/>
+            </LinearLayout>
+
+            <!-- FORM LOGIN -->
+            <LinearLayout
+                android:id="@+id/layoutLogin"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:text="Email"
+                    android:textColor="#26342D"
+                    android:textSize="12sp"
+                    android:textStyle="bold"/>
+
+                <EditText
+                    android:id="@+id/etEmail"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="7dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:hint="Masukkan email"
+                    android:textSize="13sp"
+                    android:textColor="#000000"
+                    android:textColorHint="#89948D"
+                    android:singleLine="true"
+                    android:inputType="textEmailAddress"
+                    android:background="@drawable/bg_login_input"/>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="15dp"
+                    android:text="Kata Sandi"
+                    android:textColor="#26342D"
+                    android:textSize="12sp"
+                    android:textStyle="bold"/>
+
+                <EditText
+                    android:id="@+id/etPassword"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="7dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:hint="Masukkan kata sandi"
+                    android:textSize="13sp"
+                    android:textColor="#000000"
+                    android:textColorHint="#89948D"
+                    android:singleLine="true"
+                    android:inputType="textPassword"
+                    android:background="@drawable/bg_login_input"/>
+
+                <TextView
+                    android:id="@+id/tvForgotPassword"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="end"
+                    android:text="Lupa kata sandi?"
+                    android:textColor="#18845F"
+                    android:textSize="12sp"
+                    android:textStyle="bold"/>
+
+                <!-- TOMBOL MASUK HITAM -->
+                <Button
+                    android:id="@+id/btnLogin"
+                    android:layout_width="match_parent"
+                    android:layout_height="47dp"
+                    android:layout_marginTop="18dp"
+                    android:text="Masuk ke PilahYuk"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textAllCaps="false"
+                    android:background="@drawable/bg_login_button"
+                    android:backgroundTint="@null"
+                    app:backgroundTint="@null"/>
+
+                <!-- PEMISAH -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="17dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1"
+                        android:background="#E2E8E3"/>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_marginEnd="10dp"
+                        android:text="atau"
+                        android:textColor="#7C8780"
+                        android:textSize="12sp"/>
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1"
+                        android:background="#E2E8E3"/>
+                </LinearLayout>
+
+                <!-- TOMBOL TAMU -->
+                <Button
+                    android:id="@+id/btnGuest"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="16dp"
+                    android:text="Lanjut sebagai Tamu"
+                    android:textColor="#000000"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textAllCaps="false"
+                    android:background="@drawable/bg_guest_button"
+                    android:backgroundTint="@null"
+                    app:backgroundTint="@null"/>
+            </LinearLayout>
+
+            <!-- FORM DAFTAR -->
+            <LinearLayout
+                android:id="@+id/layoutRegister"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <!-- NAMA -->
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:text="Nama Lengkap"
+                    android:textColor="#26342D"
+                    android:textSize="12sp"
+                    android:textStyle="bold"/>
+
+                <EditText
+                    android:id="@+id/etNamaRegister"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="7dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:hint="Masukkan nama lengkap"
+                    android:textSize="13sp"
+                    android:textColor="#000000"
+                    android:textColorHint="#89948D"
+                    android:singleLine="true"
+                    android:inputType="textPersonName"
+                    android:background="@drawable/bg_login_input"/>
+
+                <!-- EMAIL -->
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="15dp"
+                    android:text="Email"
+                    android:textColor="#26342D"
+                    android:textSize="12sp"
+                    android:textStyle="bold"/>
+
+                <EditText
+                    android:id="@+id/etEmailRegister"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="7dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:hint="Masukkan email"
+                    android:textSize="13sp"
+                    android:textColor="#000000"
+                    android:textColorHint="#89948D"
+                    android:singleLine="true"
+                    android:inputType="textEmailAddress"
+                    android:background="@drawable/bg_login_input"/>
+
+                <!-- KATA SANDI -->
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="15dp"
+                    android:text="Kata Sandi"
+                    android:textColor="#26342D"
+                    android:textSize="12sp"
+                    android:textStyle="bold"/>
+
+                <EditText
+                    android:id="@+id/etPasswordRegister"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="7dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:hint="Minimal 8 karakter"
+                    android:textSize="13sp"
+                    android:textColor="#000000"
+                    android:textColorHint="#89948D"
+                    android:singleLine="true"
+                    android:inputType="textPassword"
+                    android:background="@drawable/bg_login_input"/>
+
+                <!-- KONFIRMASI PASSWORD -->
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="15dp"
+                    android:text="Konfirmasi Kata Sandi"
+                    android:textColor="#26342D"
+                    android:textSize="12sp"
+                    android:textStyle="bold"/>
+
+                <EditText
+                    android:id="@+id/etKonfirmasiRegister"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="7dp"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:hint="Ulangi kata sandi"
+                    android:textSize="13sp"
+                    android:textColor="#000000"
+                    android:textColorHint="#89948D"
+                    android:singleLine="true"
+                    android:inputType="textPassword"
+                    android:background="@drawable/bg_login_input"/>
+
+                <!-- TOMBOL DAFTAR HITAM -->
+                <Button
+                    android:id="@+id/btnDaftar"
+                    android:layout_width="match_parent"
+                    android:layout_height="47dp"
+                    android:layout_marginTop="22dp"
+                    android:text="Daftar ke PilahYuk"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textAllCaps="false"
+                    android:background="@drawable/bg_login_button"
+                    android:backgroundTint="@null"
+                    app:backgroundTint="@null"/>
+            </LinearLayout>
+
+        </LinearLayout>
+    </FrameLayout>
+</ScrollView>

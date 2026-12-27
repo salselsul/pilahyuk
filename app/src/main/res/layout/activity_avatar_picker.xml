@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F4F8F2"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="22dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Pilih Foto Profil"
+            android:textColor="#183D2B"
+            android:textSize="25sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Pilih karakter PilahYuk yang kamu suka."
+            android:textColor="#777777"
+            android:textSize="14sp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="22dp" />
+
+        <GridLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:columnCount="3"
+            android:alignmentMode="alignMargins"
+            android:useDefaultMargins="true">
+
+            <ImageView
+                android:id="@+id/avatarBumi"
+                android:layout_width="85dp"
+                android:layout_height="85dp"
+                android:src="@drawable/avatar_bumi"
+                android:background="@drawable/bg_profile_circle"
+                android:scaleType="centerCrop"
+                android:clipToOutline="true"
+                android:contentDescription="Avatar Bumi" />
+
+            <ImageView
+                android:id="@+id/avatarOrganik"
+                android:layout_width="85dp"
+                android:layout_height="85dp"
+                android:src="@drawable/avatar_organik"
+                android:background="@drawable/bg_profile_circle"
+                android:scaleType="centerCrop"
+                android:clipToOutline="true"
+                android:contentDescription="Avatar Organik" />
+
+            <ImageView
+                android:id="@+id/avatarPlastik"
+                android:layout_width="85dp"
+                android:layout_height="85dp"
+                android:src="@drawable/avatar_plastik"
+                android:background="@drawable/bg_profile_circle"
+                android:scaleType="centerCrop"
+                android:clipToOutline="true"
+                android:contentDescription="Avatar Plastik" />
+
+            <ImageView
+                android:id="@+id/avatarKertas"
+                android:layout_width="85dp"
+                android:layout_height="85dp"
+                android:src="@drawable/avatar_kertas"
+                android:background="@drawable/bg_profile_circle"
+                android:scaleType="centerCrop"
+                android:clipToOutline="true"
+                android:contentDescription="Avatar Kertas" />
+
+            <ImageView
+                android:id="@+id/avatarKaca"
+                android:layout_width="85dp"
+                android:layout_height="85dp"
+                android:src="@drawable/avatar_kaca"
+                android:background="@drawable/bg_profile_circle"
+                android:scaleType="centerCrop"
+                android:clipToOutline="true"
+                android:contentDescription="Avatar Kaca" />
+
+            <ImageView
+                android:id="@+id/avatarRecycle"
+                android:layout_width="85dp"
+                android:layout_height="85dp"
+                android:src="@drawable/avatar_recycle"
+                android:background="@drawable/bg_profile_circle"
+                android:scaleType="centerCrop"
+                android:clipToOutline="true"
+                android:contentDescription="Avatar Recycle" />
+
+        </GridLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Atau gunakan foto kamu sendiri"
+            android:textColor="#183D2B"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:layout_marginTop="30dp"
+            android:layout_marginBottom="12dp" />
+
+        <Button
+            android:id="@+id/btnChooseGallery"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="📷 Pilih dari Galeri"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#25895C" />
+
+        <Button
+            android:id="@+id/btnBack"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Kembali"
+            android:textColor="#25895C"
+            android:backgroundTint="#E5F3E8"
+            android:layout_marginTop="10dp" />
+
+    </LinearLayout>
+</ScrollView>

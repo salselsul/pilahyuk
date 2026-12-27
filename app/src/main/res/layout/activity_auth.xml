@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="28dp"
+    android:background="#18AD7B">
+
+    <!-- LOGO PILAHYUK -->
+    <ImageView
+        android:id="@+id/imgLogo"
+        android:layout_width="170dp"
+        android:layout_height="170dp"
+        android:layout_gravity="center"
+        android:layout_marginBottom="25dp"
+        android:src="@drawable/dark_pilahyuk"
+        android:scaleType="fitCenter"
+        android:contentDescription="Logo PilahYuk"/>
+
+    <!-- JUDUL -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Selamat Datang di PilahYuk!"
+        android:textSize="27sp"
+        android:textStyle="bold"
+        android:textColor="#FFFFFF"
+        android:gravity="center"/>
+
+    <!-- DESKRIPSI -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="35dp"
+        android:text="Bergabunglah untuk mulai memilah sampah dan menjaga lingkungan."
+        android:textSize="15sp"
+        android:textColor="#E8FFF5"
+        android:gravity="center"/>
+
+    <!-- TOMBOL LOGIN -->
+    <Button
+        android:id="@+id/btnLogin"
+        android:layout_width="match_parent"
+        android:layout_height="55dp"
+        android:text="Masuk / Login"
+        android:textColor="#17251F"
+        android:textStyle="bold"
+        android:backgroundTint="#FFFFFF"/>
+
+    <!-- TOMBOL DAFTAR -->
+    <Button
+        android:id="@+id/btnRegister"
+        android:layout_width="match_parent"
+        android:layout_height="55dp"
+        android:layout_marginTop="14dp"
+        android:text="Daftar Akun"
+        android:textColor="#FFFFFF"
+        android:textStyle="bold"
+        android:backgroundTint="#087D59"/>
+
+</LinearLayout>

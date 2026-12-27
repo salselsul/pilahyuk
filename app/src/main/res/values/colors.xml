@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="pilahyuk_icon_background">#1E5631</color>
+    <color name="primary_green">#159B6B</color>
+    <color name="dark_green">#126B50</color>
+</resources>

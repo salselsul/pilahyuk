@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="10dp"
+    android:orientation="horizontal"
+    android:gravity="top">
+
+    <TextView
+        android:id="@+id/tvStepNumber"
+        android:layout_width="26dp"
+        android:layout_height="26dp"
+        android:background="@drawable/bg_edu_step_circle"
+        android:gravity="center"
+        android:text="1"
+        android:textColor="#1E7E53"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvStepText"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="2dp"
+        android:text="Langkah pengelolaan"
+        android:textColor="#3A4C42"
+        android:textSize="13sp"
+        android:lineSpacingExtra="3dp" />
+
+</LinearLayout>

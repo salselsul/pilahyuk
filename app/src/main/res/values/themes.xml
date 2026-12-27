@@ -1,0 +1,16 @@
+<resources>
+    <style name="Theme.PilahYuk" parent="Theme.Material3.DayNight.NoActionBar">
+
+        <!-- Status bar mengikuti tema HP -->
+        <item name="android:statusBarColor">?attr/colorSurface</item>
+        <item name="android:windowLightStatusBar">?attr/isLightTheme</item>
+
+        <!-- Navigation bar mengikuti tema HP -->
+        <item name="android:navigationBarColor">?attr/colorSurface</item>
+        <item name="android:windowLightNavigationBar">?attr/isLightTheme</item>
+
+        <!-- Warna sistem -->
+        <item name="android:windowActionModeOverlay">true</item>
+
+    </style>
+</resources>
