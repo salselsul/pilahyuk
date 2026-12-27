@@ -33,6 +33,7 @@ object ProfilePreferences {
     const val KEY_AVATAR_NAME = "profile_avatar"
     const val KEY_IMAGE_URI = "profile_image_uri"
     const val KEY_REMINDER_ENABLED = "notification_reminder_enabled"
+    const val KEY_UNREAD_NOTIF_COUNT = "unread_notification_count"
     const val KEY_SCAN_HISTORY = "scan_history_json"
     const val KEY_HISTORY_INITIALIZED = "scan_history_initialized"
 
@@ -83,6 +84,13 @@ object ProfilePreferences {
 
     fun setReminderEnabled(prefs: SharedPreferences, enabled: Boolean) {
         prefs.edit().putBoolean(KEY_REMINDER_ENABLED, enabled).apply()
+    }
+
+    fun getUnreadNotifCount(prefs: SharedPreferences): Int =
+        prefs.getInt(KEY_UNREAD_NOTIF_COUNT, 2)
+
+    fun setUnreadNotifCount(prefs: SharedPreferences, count: Int) {
+        prefs.edit().putInt(KEY_UNREAD_NOTIF_COUNT, count).apply()
     }
 
     fun saveProfile(

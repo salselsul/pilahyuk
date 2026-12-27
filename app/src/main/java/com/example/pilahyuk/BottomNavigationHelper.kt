@@ -32,10 +32,38 @@ object BottomNavigationHelper {
     ) {
         val barContainer = activity.findViewById<View>(R.id.bottomNavigation) ?: return
 
-        // Preserve bottom system navigation bar inset so the bar never overlaps system gestures/buttons
+        // Preserve bottom system navigation bar inset without covering navigation icons
         ViewCompat.setOnApplyWindowInsetsListener(barContainer) { view, insets ->
             val navBarBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-            view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, navBarBottom)
+            val statusBarTop = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+
+            val spacer = view.findViewById<View>(R.id.navBarInsetSpacer)
+            if (spacer != null) {
+                val params = spacer.layoutParams
+                if (params.height != navBarBottom) {
+                    params.height = navBarBottom
+                    spacer.layoutParams = params
+                }
+            } else {
+                view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, navBarBottom)
+            }
+
+            val topHeader = activity.findViewById<View>(R.id.logoPilahYuk)?.parent as? View
+                ?: activity.findViewById<View>(R.id.tvMapTitle)?.parent as? View
+                ?: activity.findViewById<View>(R.id.tvTitle)?.parent as? View
+                ?: activity.findViewById<View>(R.id.profileHeader)
+
+            if (topHeader != null && statusBarTop > 0) {
+                val initialPadding = topHeader.getTag(R.id.logoPilahYuk) as? Int ?: topHeader.paddingTop
+                topHeader.setTag(R.id.logoPilahYuk, initialPadding)
+                topHeader.setPadding(
+                    topHeader.paddingLeft,
+                    initialPadding + statusBarTop,
+                    topHeader.paddingRight,
+                    topHeader.paddingBottom
+                )
+            }
+
             insets
         }
         ViewCompat.requestApplyInsets(barContainer)

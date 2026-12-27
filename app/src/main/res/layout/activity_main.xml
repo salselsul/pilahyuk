@@ -4,11 +4,11 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#F7F9F7"
+    android:background="#F7FAF8"
     android:clipChildren="false"
     android:clipToPadding="false">
 
-    <!-- TOP HEADER -->
+    <!-- 1. HEADER (FIXED TOP BAR) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="56dp"
@@ -21,8 +21,8 @@
 
         <ImageView
             android:id="@+id/logoPilahYuk"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
             android:src="@drawable/logo_pilahyuk"
             android:scaleType="fitCenter"
             android:contentDescription="Logo PilahYuk"/>
@@ -34,28 +34,51 @@
             android:layout_weight="1"
             android:layout_marginStart="10dp"
             android:text="PilahYuk"
-            android:textColor="#216B50"
-            android:textSize="18sp"
+            android:textColor="#1F6F54"
+            android:textSize="19sp"
             android:textStyle="bold"/>
 
-        <TextView
+        <!-- NOTIFICATION BELL WITH UNREAD COUNT BADGE -->
+        <FrameLayout
             android:id="@+id/btnNotification"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:gravity="center"
-            android:text="🔔"
-            android:textSize="18sp"
             android:background="@drawable/bg_search"
             android:clickable="true"
             android:focusable="true"
-            android:contentDescription="Notifikasi"/>
+            android:contentDescription="Notifikasi">
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_profile_bell"
+                android:contentDescription="@null"/>
+
+            <TextView
+                android:id="@+id/tvNotificationBadge"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="3dp"
+                android:layout_marginEnd="3dp"
+                android:background="@drawable/bg_profile_circle"
+                android:backgroundTint="#C62839"
+                android:gravity="center"
+                android:text="2"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:visibility="visible"/>
+        </FrameLayout>
     </LinearLayout>
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:fillViewport="true">
+        android:fillViewport="true"
+        android:scrollbars="none">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -64,37 +87,47 @@
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
             android:paddingTop="14dp"
-            android:paddingBottom="20dp">
+            android:paddingBottom="90dp">
 
-            <!-- GREETING DAN FOTO PROFIL -->
+            <!-- 1. SYNCED GREETING & USER PROFILE AREA -->
             <LinearLayout
+                android:id="@+id/greetingContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:background="@drawable/bg_profile_ripple_row"
+                android:padding="6dp"
+                android:clickable="true"
+                android:focusable="true">
 
-                <ImageView
-                    android:id="@+id/profileIcon"
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:scaleType="centerCrop"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:contentDescription="Foto Profil"/>
+                <FrameLayout
+                    android:layout_width="48dp"
+                    android:layout_height="48dp">
+
+                    <ImageView
+                        android:id="@+id/profileIcon"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:layout_gravity="center"
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/avatar_bumi"
+                        android:contentDescription="Foto Profil"/>
+                </FrameLayout>
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginStart="11dp"
+                    android:layout_marginStart="12dp"
                     android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/welcomeText"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Halo! 👋"
-                        android:textColor="#263B30"
+                        android:text="Halo, Salsabila!"
+                        android:textColor="#14211A"
                         android:textSize="16sp"
                         android:textStyle="bold"/>
 
@@ -109,30 +142,72 @@
                 </LinearLayout>
 
                 <TextView
+                    android:id="@+id/tvUserRoleBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:paddingStart="11dp"
                     android:paddingEnd="11dp"
-                    android:paddingTop="7dp"
-                    android:paddingBottom="7dp"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp"
                     android:text="Anak Kos"
-                    android:textColor="#39845F"
+                    android:textColor="#1F6F54"
                     android:textSize="11sp"
                     android:textStyle="bold"
-                    android:background="@drawable/bg_category_organic"/>
+                    android:background="@drawable/bg_profile_badge_role"/>
             </LinearLayout>
 
-            <!-- AI SCANNER BANNER -->
+            <!-- 2. QUICK WASTE CATEGORY LOOKUP ("Cek Kategori Sampah") -->
+            <TextView
+                android:id="@+id/searchTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Cek Kategori Sampah"
+                android:textColor="#14211A"
+                android:textSize="15sp"
+                android:textStyle="bold"/>
+
+            <EditText
+                android:id="@+id/searchInput"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_search"
+                android:hint="Cari nama sampah (cth: botol, baterai, tisu)..."
+                android:inputType="text"
+                android:imeOptions="actionSearch"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:singleLine="true"
+                android:textColor="#14211A"
+                android:textColorHint="#94A3B8"
+                android:textSize="13sp"/>
+
+            <!-- Search Suggestion List Container -->
+            <LinearLayout
+                android:id="@+id/searchResults"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_bank_card"
+                android:elevation="3dp"
+                android:orientation="vertical"
+                android:padding="8dp"
+                android:visibility="gone"/>
+
+            <!-- 3. HERO AI SCAN BANNER -->
             <LinearLayout
                 android:id="@+id/scanBanner"
                 android:layout_width="match_parent"
-                android:layout_height="165dp"
+                android:layout_height="160dp"
                 android:layout_marginTop="16dp"
                 android:background="@drawable/bg_scan_banner"
                 android:elevation="3dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="16dp">
+                android:padding="16dp"
+                android:clickable="true"
+                android:focusable="true">
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -144,8 +219,7 @@
                         android:id="@+id/scanTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="7dp"
-                        android:text="Kenali sampah dalam sekali foto!"
+                        android:text="Scan Jenis Sampah"
                         android:textColor="#FFFFFF"
                         android:textSize="18sp"
                         android:textStyle="bold"/>
@@ -155,39 +229,38 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Pindai dan temukan kategori yang tepat."
+                        android:text="Kenali jenis &amp; cara olah sampah secara otomatis dengan AI"
                         android:textColor="#E1F4E8"
-                        android:textSize="11sp"/>
+                        android:textSize="11.5sp"/>
 
                     <Button
                         android:id="@+id/btnScan"
-                        android:layout_width="145dp"
+                        android:layout_width="135dp"
                         android:layout_height="38dp"
-                        android:layout_marginTop="10dp"
-                        android:backgroundTint="#174E3B"
+                        android:layout_marginTop="12dp"
+                        android:backgroundTint="#14211A"
                         android:minWidth="0dp"
                         android:minHeight="0dp"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:text="◎ Mulai Scan"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:text="📷 Scan Sampah"
                         android:textAllCaps="false"
                         android:textColor="#FFFFFF"
-                        android:textSize="12sp"
+                        android:textSize="11.5sp"
                         android:textStyle="bold"/>
                 </LinearLayout>
 
                 <ImageView
                     android:id="@+id/scanIllustration"
-                    android:layout_width="150dp"
-                    android:layout_height="150dp"
-                    android:layout_marginStart="0dp"
+                    android:layout_width="125dp"
+                    android:layout_height="125dp"
                     android:scaleType="fitCenter"
                     android:adjustViewBounds="true"
                     android:src="@drawable/scansampah"
-                    android:contentDescription="Ilustrasi AI Scanner Sampah"/>
+                    android:contentDescription="Scan Jenis Sampah"/>
             </LinearLayout>
 
-            <!-- CATEGORY HEADER -->
+            <!-- 4. 4 WASTE CATEGORY GRID -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -201,203 +274,190 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Kategori Sampah"
-                    android:textColor="#273A30"
+                    android:textColor="#14211A"
                     android:textSize="16sp"
                     android:textStyle="bold"/>
 
                 <TextView
+                    android:id="@+id/btnSeeAllCategories"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Lihat semua"
-                    android:textColor="#43866A"
-                    android:textSize="11sp"
-                    android:textStyle="bold"/>
+                    android:padding="4dp"
+                    android:text="Lihat semua ›"
+                    android:textColor="#1F6F54"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:clickable="true"
+                    android:focusable="true"/>
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/categoryDescription"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:text="Pilih kategori untuk mengetahui lebih lanjut."
-                android:textColor="#89928B"
-                android:textSize="11sp"/>
-
-            <!-- CATEGORY ROW -->
+            <!-- 4-Column Category Row -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:orientation="horizontal">
 
-                <!-- ORGANIK -->
+                <!-- KTG-01: ORGANIK -->
                 <LinearLayout
                     android:id="@+id/btnOrganic"
                     android:layout_width="0dp"
-                    android:layout_height="92dp"
+                    android:layout_height="96dp"
                     android:layout_weight="1"
-                    android:layout_marginEnd="5dp"
+                    android:layout_marginEnd="4dp"
                     android:background="@drawable/bg_category_organic"
                     android:gravity="center"
                     android:orientation="vertical"
+                    android:padding="6dp"
                     android:clickable="true"
                     android:focusable="true">
 
-                    <ImageView
-                        android:layout_width="43dp"
-                        android:layout_height="43dp"
-                        android:padding="5dp"
-                        android:src="@drawable/img_organik"
-                        android:scaleType="fitCenter"
-                        android:contentDescription="Organik"/>
+                    <FrameLayout
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:background="@drawable/bg_icon_circle_green">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_edu_leaf"
+                            android:contentDescription="Organik"/>
+                    </FrameLayout>
 
                     <TextView
                         android:id="@+id/categoryOrganicName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
+                        android:layout_marginTop="6dp"
                         android:text="Organik"
-                        android:textColor="#285D35"
-                        android:textSize="11sp"
+                        android:textColor="#1E7E53"
+                        android:textSize="11.5sp"
                         android:textStyle="bold"/>
                 </LinearLayout>
 
-                <!-- ANORGANIK -->
+                <!-- KTG-02: ANORGANIK -->
                 <LinearLayout
                     android:id="@+id/btnPlastic"
                     android:layout_width="0dp"
-                    android:layout_height="92dp"
+                    android:layout_height="96dp"
                     android:layout_weight="1"
                     android:layout_marginStart="3dp"
                     android:layout_marginEnd="3dp"
                     android:background="@drawable/bg_category_plastic"
                     android:gravity="center"
                     android:orientation="vertical"
+                    android:padding="6dp"
                     android:clickable="true"
                     android:focusable="true">
 
-                    <ImageView
-                        android:layout_width="43dp"
-                        android:layout_height="43dp"
-                        android:padding="5dp"
-                        android:src="@drawable/img_plastik"
-                        android:scaleType="fitCenter"
-                        android:contentDescription="Anorganik"/>
+                    <FrameLayout
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:background="@drawable/bg_icon_circle_blue">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_edu_recycle"
+                            android:contentDescription="Anorganik"/>
+                    </FrameLayout>
 
                     <TextView
                         android:id="@+id/categoryPlasticName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
+                        android:layout_marginTop="6dp"
                         android:text="Anorganik"
-                        android:textColor="#315A78"
-                        android:textSize="11sp"
+                        android:textColor="#1967D2"
+                        android:textSize="11.5sp"
                         android:textStyle="bold"/>
                 </LinearLayout>
 
-                <!-- B3 -->
+                <!-- KTG-03: B3 -->
                 <LinearLayout
                     android:id="@+id/btnPaper"
                     android:layout_width="0dp"
-                    android:layout_height="92dp"
+                    android:layout_height="96dp"
                     android:layout_weight="1"
                     android:layout_marginStart="3dp"
                     android:layout_marginEnd="3dp"
                     android:background="@drawable/bg_category_paper"
                     android:gravity="center"
                     android:orientation="vertical"
+                    android:padding="6dp"
                     android:clickable="true"
                     android:focusable="true">
 
-                    <ImageView
-                        android:layout_width="43dp"
-                        android:layout_height="43dp"
-                        android:padding="5dp"
-                        android:src="@drawable/img_kertas"
-                        android:scaleType="fitCenter"
-                        android:contentDescription="B3"/>
+                    <FrameLayout
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:background="@drawable/bg_icon_circle_yellow">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_edu_alert"
+                            android:contentDescription="B3"/>
+                    </FrameLayout>
 
                     <TextView
                         android:id="@+id/categoryPaperName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
+                        android:layout_marginTop="6dp"
                         android:text="B3"
-                        android:textColor="#765A25"
-                        android:textSize="11sp"
+                        android:textColor="#C62839"
+                        android:textSize="11.5sp"
                         android:textStyle="bold"/>
                 </LinearLayout>
 
-                <!-- RESIDU -->
+                <!-- KTG-04: RESIDU -->
                 <LinearLayout
                     android:id="@+id/btnResidual"
                     android:layout_width="0dp"
-                    android:layout_height="92dp"
+                    android:layout_height="96dp"
                     android:layout_weight="1"
-                    android:layout_marginStart="5dp"
+                    android:layout_marginStart="4dp"
                     android:background="@drawable/bg_category_residual"
                     android:gravity="center"
                     android:orientation="vertical"
+                    android:padding="6dp"
                     android:clickable="true"
                     android:focusable="true">
 
-                    <ImageView
-                        android:layout_width="43dp"
-                        android:layout_height="43dp"
-                        android:padding="5dp"
-                        android:src="@drawable/img_residu"
-                        android:scaleType="fitCenter"
-                        android:contentDescription="Residu"/>
+                    <FrameLayout
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:background="@drawable/bg_profile_circle">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_edu_trash"
+                            android:contentDescription="Residu"/>
+                    </FrameLayout>
 
                     <TextView
                         android:id="@+id/categoryResidualName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
+                        android:layout_marginTop="6dp"
                         android:text="Residu"
-                        android:textColor="#48534A"
-                        android:textSize="11sp"
+                        android:textColor="#6A3BB5"
+                        android:textSize="11.5sp"
                         android:textStyle="bold"/>
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- SEARCH -->
-            <TextView
-                android:id="@+id/searchTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="Cari Jenis Sampah"
-                android:textColor="#273A30"
-                android:textSize="15sp"
-                android:textStyle="bold"/>
-
-            <EditText
-                android:id="@+id/searchInput"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/bg_search"
-                android:hint="🔍  Cari jenis sampah..."
-                android:inputType="text"
-                android:paddingStart="13dp"
-                android:paddingEnd="13dp"
-                android:singleLine="true"
-                android:textColor="#263D2B"
-                android:textSize="13sp"/>
-
-            <LinearLayout
-                android:id="@+id/searchResults"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone"/>
-
-            <!-- BANK SAMPAH HEADER -->
+            <!-- 5. NEARBY WASTE FACILITY PREVIEW ("Bank Sampah Terdekat") -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="22dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -407,30 +467,26 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Bank Sampah Terdekat"
-                    android:textColor="#273A30"
-                    android:textSize="15sp"
+                    android:textColor="#14211A"
+                    android:textSize="16sp"
                     android:textStyle="bold"/>
 
                 <TextView
+                    android:id="@+id/btnSeeAllFacilities"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Buka Peta"
-                    android:textColor="#43866A"
-                    android:textSize="11sp"
-                    android:textStyle="bold"/>
+                    android:padding="4dp"
+                    android:text="Lihat semua ›"
+                    android:textColor="#1F6F54"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:clickable="true"
+                    android:focusable="true"/>
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/bankDescription"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:text="Temukan tempat pengumpulan sampah di sekitarmu."
-                android:textColor="#89928B"
-                android:textSize="11sp"/>
-
-            <!-- BANK CARD 1 -->
+            <!-- FACILITY PREVIEW CARD 1 -->
             <LinearLayout
+                android:id="@+id/cardFacility1"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
@@ -438,58 +494,63 @@
                 android:elevation="2dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="12dp">
+                android:padding="13dp"
+                android:clickable="true"
+                android:focusable="true">
 
                 <TextView
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:gravity="center"
                     android:text="📍"
-                    android:textSize="18sp"
+                    android:textSize="19sp"
                     android:background="@drawable/bg_profile_circle"/>
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginStart="10dp"
+                    android:layout_marginStart="12dp"
                     android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/tvFacility1Name"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Bank Sampah Induk Kota Bandung"
-                        android:textColor="#273A30"
-                        android:textSize="12sp"
+                        android:textColor="#14211A"
+                        android:textSize="13sp"
                         android:textStyle="bold"/>
 
                     <TextView
+                        android:id="@+id/tvFacility1Subtitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:text="Sekeloa • Senin–Jumat, 08.00–16.30"
-                        android:textColor="#778078"
-                        android:textSize="10sp"/>
+                        android:textColor="#758078"
+                        android:textSize="11sp"/>
                 </LinearLayout>
 
-                <Button
+                <TextView
+                    android:id="@+id/tvFacility1Distance"
                     android:layout_width="wrap_content"
-                    android:layout_height="32dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:backgroundTint="#159B6B"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:text="Buka"
-                    android:textAllCaps="false"
-                    android:textColor="#FFFFFF"
-                    android:textSize="11sp"
+                    android:background="@drawable/bg_badge_unread"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
+                    android:text="🟢 Bank Sampah"
+                    android:textColor="#1F6F54"
+                    android:textSize="10.5sp"
                     android:textStyle="bold"/>
             </LinearLayout>
 
-            <!-- BANK CARD 2 -->
+            <!-- FACILITY PREVIEW CARD 2 -->
             <LinearLayout
+                android:id="@+id/cardFacility2"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -497,124 +558,101 @@
                 android:elevation="2dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="12dp">
+                android:padding="13dp"
+                android:clickable="true"
+                android:focusable="true">
 
                 <TextView
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:gravity="center"
                     android:text="📍"
-                    android:textSize="18sp"
+                    android:textSize="19sp"
                     android:background="@drawable/bg_profile_circle"/>
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginStart="10dp"
+                    android:layout_marginStart="12dp"
                     android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/tvFacility2Name"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Bank Sampah Hijau Lestari"
-                        android:textColor="#273A30"
-                        android:textSize="12sp"
+                        android:textColor="#14211A"
+                        android:textSize="13sp"
                         android:textStyle="bold"/>
 
                     <TextView
+                        android:id="@+id/tvFacility2Subtitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:text="Pasteur • Hubungi pengelola di jam kerja"
-                        android:textColor="#778078"
-                        android:textSize="10sp"/>
+                        android:textColor="#758078"
+                        android:textSize="11sp"/>
                 </LinearLayout>
 
-                <Button
+                <TextView
+                    android:id="@+id/tvFacility2Distance"
                     android:layout_width="wrap_content"
-                    android:layout_height="32dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:backgroundTint="#159B6B"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:text="Buka"
-                    android:textAllCaps="false"
-                    android:textColor="#FFFFFF"
-                    android:textSize="11sp"
+                    android:background="@drawable/bg_badge_unread"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
+                    android:text="🟢 Bank Sampah"
+                    android:textColor="#1F6F54"
+                    android:textSize="10.5sp"
                     android:textStyle="bold"/>
             </LinearLayout>
 
-            <Button
-                android:id="@+id/btnFindBank"
-                android:layout_width="match_parent"
-                android:layout_height="42dp"
-                android:layout_marginTop="10dp"
-                android:backgroundTint="#246B50"
-                android:text="📍 Cari Bank Sampah Terdekat"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp"/>
-
-            <!-- ECO TIP (RECYCLING IDEA CARD) -->
+            <!-- 6. LATEST ARTICLES PREVIEW ("Artikel Terbaru") -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:background="@drawable/bg_tip_card"
+                android:layout_marginTop="22dp"
                 android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="14dp">
+                android:orientation="horizontal">
 
                 <TextView
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
-                    android:gravity="center"
-                    android:text="💡"
-                    android:textSize="21sp"
-                    android:background="#FFFFFF"/>
-
-                <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginStart="10dp"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/tipTitle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="IDE DAUR ULANG"
-                        android:textColor="#78652D"
-                        android:textSize="10sp"
-                        android:textStyle="bold"/>
-
-                    <TextView
-                        android:id="@+id/tipText"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Ubah botol plastik bekas jadi pot gantung estetik!"
-                        android:textColor="#51492F"
-                        android:textSize="12sp"
-                        android:textStyle="bold"/>
-                </LinearLayout>
+                    android:text="Artikel Terbaru"
+                    android:textColor="#14211A"
+                    android:textSize="16sp"
+                    android:textStyle="bold"/>
 
                 <TextView
+                    android:id="@+id/btnSeeAllArticles"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="›"
-                    android:textColor="#78652D"
-                    android:textSize="24sp"/>
+                    android:padding="4dp"
+                    android:text="Lihat semua ›"
+                    android:textColor="#1F6F54"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:clickable="true"
+                    android:focusable="true"/>
             </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/articleListHomeContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="vertical"/>
 
         </LinearLayout>
     </ScrollView>
 
-    <!-- BOTTOM NAVIGATION PILAHYUK -->
+    <!-- SHARED BOTTOM NAVIGATION PILAHYUK -->
     <include
         android:id="@+id/bottomNavigation"
         layout="@layout/layout_bottom_navigation"
