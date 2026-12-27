@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#18AD7B">
+
+    <!-- Ilustrasi tempat sampah -->
+    <ImageView
+        android:id="@+id/trashIllustration"
+        android:layout_width="match_parent"
+        android:layout_height="310dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:src="@drawable/sampahawal"
+        android:scaleType="fitCenter"
+        android:contentDescription="Ilustrasi sampah daur ulang"/>
+
+    <!-- Konten utama -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:paddingTop="28dp">
+
+        <!-- Header Logo dan Hashtag -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <!-- Logo PilahYuk -->
+            <ImageView
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:src="@mipmap/ic_launcher"
+                android:scaleType="fitCenter"
+                android:background="@drawable/logo_background"
+                android:padding="5dp"
+                android:contentDescription="Logo PilahYuk"/>
+
+            <!-- Nama aplikasi -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:text="PilahYuk"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp"
+                android:textStyle="bold"/>
+
+            <!-- Ruang kosong agar hashtag ke kanan -->
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1"/>
+
+            <!-- Hashtag -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="6dp"
+                android:text="#mulaidarikita"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:background="@drawable/hashtag_background"/>
+
+        </LinearLayout>
+
+        <!-- Judul utama -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Pilah dulu,"
+            android:textColor="#FFFFFF"
+            android:textSize="32sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="buang"
+            android:textColor="#FFE66D"
+            android:textSize="32sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="kemudian."
+            android:textColor="#FFFFFF"
+            android:textSize="32sp"
+            android:textStyle="bold"/>
+
+        <!-- Deskripsi aplikasi -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Scan jenis sampah dengan AI, pelajari ide daur ulang, dan temukan bank sampah terdekat di Bandung."
+            android:textColor="#E8FFF5"
+            android:textSize="14sp"
+            android:lineSpacingExtra="3dp"/>
+
+        <!-- Tombol Mulai dan Lewati -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginTop="22dp">
+
+            <Button
+                android:id="@+id/btnStart"
+                android:layout_width="wrap_content"
+                android:layout_height="50dp"
+                android:text="Mulai Sekarang"
+                android:textColor="#17251F"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:backgroundTint="#FFFFFF"
+                android:paddingHorizontal="18dp"/>
+
+            <TextView
+                android:id="@+id/btnSkip"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginStart="16dp"
+                android:gravity="center"
+                android:paddingHorizontal="10dp"
+                android:text="Lewati"
+                android:textColor="#FFFFFF"
+                android:textStyle="bold"
+                android:textSize="14sp"/>
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</FrameLayout>

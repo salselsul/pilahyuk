@@ -1,15 +1,27 @@
 package com.example.pilahyuk
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import java.util.Locale
+
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.postgrest.from
+
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 class MainActivity : AppCompatActivity() {
 
@@ -17,6 +29,8 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var searchInput: EditText
     private lateinit var searchResults: LinearLayout
+    private lateinit var welcomeText: TextView
+    private lateinit var profileIcon: ImageView
 
     private data class WasteItem(
         val nameEn: String,
@@ -79,6 +93,20 @@ class MainActivity : AppCompatActivity() {
 
         searchInput = findViewById(R.id.searchInput)
         searchResults = findViewById(R.id.searchResults)
+        welcomeText = findViewById(R.id.welcomeText)
+        profileIcon = findViewById(R.id.profileIcon)
+
+        // Membuat foto profil berbentuk lingkaran
+        makeProfileCircular()
+
+        loadProfileImage()
+        loadProfileName()
+
+        profileIcon.setOnClickListener {
+            startActivity(
+                Intent(this, ProfileActivity::class.java)
+            )
+        }
 
         // Pencarian sampah
         searchInput.addTextChangedListener(
@@ -137,17 +165,194 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        // Profil
-        findViewById<TextView>(R.id.profileIcon).setOnClickListener {
+        // Notifikasi
+        findViewById<View>(R.id.btnNotification).setOnClickListener {
             startActivity(
-                Intent(this, ProfileActivity::class.java)
+                Intent(this, NotificationActivity::class.java)
             )
+        }
+
+        // Bottom Navigation
+        BottomNavigationHelper.setup(this, MainTab.HOME)
+    }
+
+    // ==================================
+    // MEMBUAT FOTO PROFIL BULAT
+    // ==================================
+
+    private fun makeProfileCircular() {
+
+        profileIcon.background =
+            android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(android.graphics.Color.parseColor("#E5F3E8"))
+            }
+
+        profileIcon.outlineProvider =
+            object : android.view.ViewOutlineProvider() {
+
+                override fun getOutline(
+                    view: View,
+                    outline: android.graphics.Outline
+                ) {
+                    outline.setOval(
+                        0,
+                        0,
+                        view.width,
+                        view.height
+                    )
+                }
+            }
+
+        profileIcon.clipToOutline = true
+        profileIcon.scaleType = ImageView.ScaleType.CENTER_CROP
+
+        profileIcon.post {
+            profileIcon.invalidateOutline()
         }
     }
 
-    // Membuka halaman edukasi kategori
+    // ==================================
+    // MEMUAT FOTO PROFIL
+    // ==================================
+
+    private fun loadProfileImage() {
+
+        val preferences = getSharedPreferences(
+            "PilahYukSettings",
+            MODE_PRIVATE
+        )
+
+        val imageUri = preferences.getString("profile_image_uri", null)
+        val avatar = preferences.getString("profile_avatar", null)
+
+        try {
+            when {
+                !imageUri.isNullOrEmpty() -> {
+
+                    val uri = Uri.parse(imageUri)
+
+                    try {
+                        val inputStream = contentResolver.openInputStream(uri)
+
+                        val bitmap = inputStream?.use {
+                            android.graphics.BitmapFactory.decodeStream(it)
+                        }
+
+                        if (bitmap != null) {
+                            profileIcon.setImageBitmap(bitmap)
+                        } else {
+                            profileIcon.setImageResource(R.drawable.profil)
+                        }
+
+                    } catch (e: Exception) {
+                        Log.e("PILAHYUK_PROFILE", "Gagal membuka foto", e)
+                        profileIcon.setImageResource(R.drawable.profil)
+                    }
+                }
+
+                !avatar.isNullOrEmpty() -> {
+
+                    val avatarResource = when (avatar) {
+                        "avatar_bumi" -> R.drawable.avatar_bumi
+                        "avatar_organik" -> R.drawable.avatar_organik
+                        "avatar_plastik" -> R.drawable.avatar_plastik
+                        "avatar_kertas" -> R.drawable.avatar_kertas
+                        "avatar_kaca" -> R.drawable.avatar_kaca
+                        "avatar_recycle" -> R.drawable.avatar_recycle
+                        else -> R.drawable.profil
+                    }
+
+                    profileIcon.setImageResource(avatarResource)
+                }
+
+                else -> {
+                    profileIcon.setImageResource(R.drawable.profil)
+                }
+            }
+
+        } catch (e: Exception) {
+            Log.e("PILAHYUK_PROFILE", "Gagal memuat foto profil", e)
+            profileIcon.setImageResource(R.drawable.profil)
+        }
+    }
+
+    // ==================================
+    // MENGAMBIL PROFIL SUPABASE
+    // ==================================
+
+    private fun loadProfileName() {
+
+        lifecycleScope.launch {
+
+            try {
+
+                val user = SupabaseClient.client.auth.currentSessionOrNull()?.user
+
+                if (user == null) {
+
+                    welcomeText.text = if (isIndonesian) {
+                        "Halo! 👋"
+                    } else {
+                        "Hello! 👋"
+                    }
+
+                    return@launch
+                }
+
+                val profiles = SupabaseClient.client
+                    .from("profiles")
+                    .select {
+                        filter {
+                            eq("id", user.id)
+                        }
+                    }
+                    .decodeList<JsonObject>()
+
+                val profile = profiles.firstOrNull()
+
+                val nama = profile?.get("nama")
+                    ?.jsonPrimitive
+                    ?.contentOrNull
+                    ?: profile?.get("full_name")
+                        ?.jsonPrimitive
+                        ?.contentOrNull
+                    ?: "Pengguna"
+
+                welcomeText.text = if (isIndonesian) {
+                    "Halo, $nama! 👋"
+                } else {
+                    "Hello, $nama! 👋"
+                }
+
+            } catch (e: Exception) {
+
+                Log.e(
+                    "PILAHYUK_PROFILE",
+                    "Gagal mengambil profil pengguna",
+                    e
+                )
+
+                welcomeText.text = if (isIndonesian) {
+                    "Halo, selamat datang! 👋"
+                } else {
+                    "Hello, welcome! 👋"
+                }
+            }
+        }
+    }
+
+    // ==================================
+    // MEMBUKA KATEGORI
+    // ==================================
+
     private fun openCategory(category: String) {
-        val intent = Intent(this, CategoryDetailActivity::class.java)
+
+        val intent = Intent(
+            this,
+            CategoryDetailActivity::class.java
+        )
+
         intent.putExtra("CATEGORY", category)
 
         startActivity(intent)
@@ -157,6 +362,10 @@ class MainActivity : AppCompatActivity() {
             android.R.anim.fade_out
         )
     }
+
+    // ==================================
+    // PENGATURAN BAHASA
+    // ==================================
 
     override fun onResume() {
         super.onResume()
@@ -170,9 +379,20 @@ class MainActivity : AppCompatActivity() {
             preferences.getString("language", "id") == "id"
 
         updateLanguage()
+
+        if (::welcomeText.isInitialized) {
+            loadProfileName()
+        }
+
+        if (::profileIcon.isInitialized) {
+            loadProfileImage()
+        }
     }
 
-    // Pencarian sampah
+    // ==================================
+    // PENCARIAN SAMPAH
+    // ==================================
+
     private fun searchWaste(input: String) {
 
         searchResults.removeAllViews()
@@ -203,10 +423,12 @@ class MainActivity : AppCompatActivity() {
         if (results.isEmpty()) {
 
             val message = TextView(this).apply {
-                text = if (isIndonesian)
+
+                text = if (isIndonesian) {
                     "Sampah tidak ditemukan."
-                else
+                } else {
                     "No waste items found."
+                }
 
                 textSize = 14f
                 setTextColor(android.graphics.Color.DKGRAY)
@@ -221,20 +443,29 @@ class MainActivity : AppCompatActivity() {
 
             val resultButton = Button(this).apply {
 
-                text = if (isIndonesian)
+                text = if (isIndonesian) {
                     "${item.nameId} — ${item.categoryId}"
-                else
+                } else {
                     "${item.nameEn} — ${item.categoryEn}"
+                }
 
                 isAllCaps = false
 
                 setOnClickListener {
 
                     when (item.categoryId) {
-                        "Sampah Organik" -> openCategory("organic")
-                        "Sampah Plastik" -> openCategory("plastic")
-                        "Sampah Kertas" -> openCategory("paper")
-                        "Sampah Residu" -> openCategory("residual")
+
+                        "Sampah Organik" ->
+                            openCategory("organic")
+
+                        "Sampah Plastik" ->
+                            openCategory("plastic")
+
+                        "Sampah Kertas" ->
+                            openCategory("paper")
+
+                        "Sampah Residu" ->
+                            openCategory("residual")
 
                         else -> showCategory(
                             if (isIndonesian) item.nameId else item.nameEn,
@@ -248,11 +479,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // Informasi singkat hasil pencarian tambahan
+    // ==================================
+    // INFORMASI HASIL PENCARIAN
+    // ==================================
+
     private fun showCategory(
         title: String,
         description: String
     ) {
+
         AlertDialog.Builder(this)
             .setTitle(title)
             .setMessage(description)
@@ -263,27 +498,51 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    // Mengatur bahasa beranda
+    // ==================================
+    // MENGATUR BAHASA BERANDA
+    // ==================================
+
     private fun updateLanguage() {
 
         findViewById<TextView>(R.id.titleText).text =
             "PilahYuk 🌱"
 
         findViewById<TextView>(R.id.subtitleText).text =
-            if (isIndonesian)
+            if (isIndonesian) {
                 "Mari ciptakan lingkungan yang lebih bersih!"
-            else
+            } else {
                 "Let's make our environment cleaner!"
+            }
+
+        if (::welcomeText.isInitialized) {
+
+            val currentName = welcomeText.text.toString()
+                .removePrefix("Halo, ")
+                .removePrefix("Hello, ")
+                .removeSuffix("! 👋")
+
+            if (
+                currentName.isNotBlank() &&
+                currentName != "Halo" &&
+                currentName != "Hello"
+            ) {
+                welcomeText.text = if (isIndonesian) {
+                    "Halo, $currentName! 👋"
+                } else {
+                    "Hello, $currentName! 👋"
+                }
+            }
+        }
 
         findViewById<TextView>(R.id.scanTitle).text =
-            if (isIndonesian) "Kenali Jenis Sampahmu"
-            else "Identify Your Waste"
+            "Kenali sampah dalam sekali foto!"
 
         findViewById<TextView>(R.id.scanDescription).text =
-            if (isIndonesian)
+            if (isIndonesian) {
                 "Pindai dan temukan kategori yang tepat."
-            else
+            } else {
                 "Scan and discover the right category."
+            }
 
         findViewById<Button>(R.id.btnScan).text =
             if (isIndonesian) "Mulai Scan"
@@ -302,54 +561,59 @@ class MainActivity : AppCompatActivity() {
             else "Waste Categories"
 
         findViewById<TextView>(R.id.categoryDescription).text =
-            if (isIndonesian)
+            if (isIndonesian) {
                 "Pilih kategori untuk mengetahui lebih lanjut."
-            else
+            } else {
                 "Choose a category to learn more."
+            }
 
         findViewById<TextView>(R.id.categoryOrganicName).text =
             if (isIndonesian) "Organik" else "Organic"
 
         findViewById<TextView>(R.id.categoryPlasticName).text =
-            if (isIndonesian) "Plastik" else "Plastic"
+            if (isIndonesian) "Anorganik" else "Inorganic"
 
         findViewById<TextView>(R.id.categoryPaperName).text =
-            if (isIndonesian) "Kertas" else "Paper"
+            if (isIndonesian) "B3" else "B3"
 
         findViewById<TextView>(R.id.categoryResidualName).text =
             if (isIndonesian) "Residu" else "Residual"
 
         findViewById<TextView>(R.id.bankTitle).text =
-            if (isIndonesian)
+            if (isIndonesian) {
                 "Cari Bank Sampah Terdekat"
-            else
+            } else {
                 "Find a Waste Bank Near You"
+            }
 
         findViewById<TextView>(R.id.bankDescription).text =
-            if (isIndonesian)
+            if (isIndonesian) {
                 "Temukan tempat daur ulang dan pengumpulan sampah di sekitarmu."
-            else
+            } else {
                 "Find nearby recycling and waste collection points."
+            }
 
         findViewById<Button>(R.id.btnFindBank).text =
-            if (isIndonesian)
+            if (isIndonesian) {
                 "📍 Cari Bank Sampah Terdekat"
-            else
+            } else {
                 "📍 Find Nearby Waste Banks"
+            }
 
         findViewById<TextView>(R.id.tipTitle).text =
-            if (isIndonesian)
+            if (isIndonesian) {
                 "🌱 Tips Ramah Lingkungan"
-            else
+            } else {
                 "🌱 Today's Eco Tip"
+            }
 
         findViewById<TextView>(R.id.tipText).text =
-            if (isIndonesian)
+            if (isIndonesian) {
                 "Bersihkan dan keringkan barang yang dapat didaur ulang sebelum memasukkannya ke tempat daur ulang."
-            else
+            } else {
                 "Clean and dry recyclable items before placing them in the recycling bin."
+            }
 
-        // Memperbarui hasil pencarian
         searchWaste(searchInput.text.toString())
     }
 }

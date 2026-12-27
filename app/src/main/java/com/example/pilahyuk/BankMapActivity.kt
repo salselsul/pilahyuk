@@ -1,22 +1,25 @@
-
 package com.example.pilahyuk
 
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.location.Address
+import android.location.Geocoder
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.net.Uri
 import android.os.Bundle
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
-import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.*
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.activity.result.contract.ActivityResultContracts
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -29,7 +32,8 @@ data class BankSampah(
     val address: String,
     val latitude: Double,
     val longitude: Double,
-    val distance: Float
+    val distance: Float,
+    val category: String
 )
 
 class BankMapActivity : AppCompatActivity() {
@@ -37,11 +41,21 @@ class BankMapActivity : AppCompatActivity() {
     private lateinit var locationManager: LocationManager
     private lateinit var statusText: TextView
     private lateinit var listLayout: LinearLayout
+    private lateinit var searchInput: EditText
+    private lateinit var areaInfo: TextView
 
     private val executor = Executors.newSingleThreadExecutor()
 
     private var currentLocation: Location? = null
     private var locationListener: LocationListener? = null
+
+    private var allBanks = mutableListOf<BankSampah>()
+    private var currentArea = "Mendeteksi lokasi..."
+
+    private val green = Color.rgb(31, 105, 77)
+    private val darkGreen = Color.rgb(23, 70, 53)
+    private val darkText = Color.rgb(38, 54, 46)
+    private val lightBackground = Color.rgb(245, 248, 246)
 
     private val permissionLauncher =
         registerForActivityResult(
@@ -51,7 +65,7 @@ class BankMapActivity : AppCompatActivity() {
                 getUserLocation()
             } else {
                 statusText.text =
-                    "Izin lokasi ditolak. Aktifkan izin lokasi untuk mencari tempat terdekat."
+                    "Izin lokasi ditolak. Aktifkan izin lokasi."
             }
         }
 
@@ -75,29 +89,131 @@ class BankMapActivity : AppCompatActivity() {
         }
     }
 
+    private fun dp(value: Int): Int {
+        return (value * resources.displayMetrics.density).toInt()
+    }
+
+    private fun roundedBackground(
+        color: Int,
+        radius: Int
+    ): GradientDrawable {
+        return GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
+        }
+    }
+
+    // ==============================
+    // TAMPILAN UTAMA
+    // ==============================
+
     private fun createLayout() {
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(20, 16, 20, 12)
-            setBackgroundColor(0xFFF5F8F5.toInt())
+            setBackgroundColor(lightBackground)
+            clipChildren = false
+            clipToPadding = false
+        }
+
+        val contentContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(14), dp(10), 0)
         }
 
         val title = TextView(this).apply {
-            text = "♻️ Daftar Bank Sampah"
-            textSize = 23f
-            setTextColor(0xFF24643A.toInt())
-            setPadding(0, 8, 0, 12)
+            text = "Bank Sampah"
+            textSize = 20f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(darkText)
+        }
+
+        val subtitle = TextView(this).apply {
+            text = "Temukan tempat pengelolaan sampah di sekitar kamu"
+            textSize = 11f
+            setTextColor(Color.GRAY)
+            setPadding(0, dp(4), 0, dp(12))
+        }
+
+        searchInput = EditText(this).apply {
+            hint = "⌕  Cari bank sampah, TPS, daur ulang..."
+            textSize = 12f
+            setTextColor(darkText)
+            setHintTextColor(0xFFADB8B0.toInt())
+            background = roundedBackground(Color.WHITE, 30)
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+        }
+
+        searchInput.addTextChangedListener(
+            object : android.text.TextWatcher {
+
+                override fun beforeTextChanged(
+                    s: CharSequence?,
+                    start: Int,
+                    count: Int,
+                    after: Int
+                ) {}
+
+                override fun onTextChanged(
+                    s: CharSequence?,
+                    start: Int,
+                    before: Int,
+                    count: Int
+                ) {
+                    filterBanks()
+                }
+
+                override fun afterTextChanged(
+                    s: android.text.Editable?
+                ) {}
+            }
+        )
+
+        areaInfo = TextView(this).apply {
+            text = "📍 Lokasi: Mendeteksi lokasi..."
+            textSize = 11f
+            setTextColor(darkGreen)
+            setTypeface(null, Typeface.BOLD)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = roundedBackground(
+                0xFFEAF3ED.toInt(),
+                20
+            )
         }
 
         statusText = TextView(this).apply {
             text = "Menyiapkan pencarian lokasi..."
-            textSize = 14f
-            setTextColor(0xFF555555.toInt())
-            setPadding(0, 4, 0, 12)
+            textSize = 11f
+            setTextColor(Color.GRAY)
+            setPadding(0, dp(10), 0, dp(8))
         }
 
-        val refreshButton = Button(this).apply {
-            text = "Cari di Lokasi Saya"
+        listLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        val scrollView = ScrollView(this).apply {
+            isFillViewport = true
+
+            addView(
+                listLayout,
+                ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+
+        val refreshButton = TextView(this).apply {
+            text = "↻  Cari Lokasi Terdekat"
+            textSize = 12f
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setPadding(dp(12), dp(13), dp(12), dp(13))
+            background = roundedBackground(green, 30)
 
             setOnClickListener {
                 if (hasLocationPermission()) {
@@ -113,51 +229,141 @@ class BankMapActivity : AppCompatActivity() {
             }
         }
 
-        listLayout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
+        contentContainer.addView(title)
+        contentContainer.addView(subtitle)
 
-        val scrollView = ScrollView(this).apply {
-            isFillViewport = true
-            addView(listLayout)
-        }
+        contentContainer.addView(
+            searchInput,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(42)
+            )
+        )
 
-        root.addView(title)
-        root.addView(statusText)
-        root.addView(refreshButton)
+        contentContainer.addView(
+            areaInfo,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(10)
+            }
+        )
 
-        root.addView(
+        contentContainer.addView(statusText)
+
+        contentContainer.addView(
             scrollView,
             LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
                 0,
                 1f
             )
         )
 
+        contentContainer.addView(
+            refreshButton,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(44)
+            ).apply {
+                topMargin = dp(8)
+                bottomMargin = dp(8)
+            }
+        )
+
+        root.addView(
+            contentContainer,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+        )
+
+        // SHARED BOTTOM NAVIGATION BAR
+        val bottomNav = layoutInflater.inflate(R.layout.layout_bottom_navigation, root, false)
+        root.addView(bottomNav)
+
         setContentView(root)
+        BottomNavigationHelper.setup(this, MainTab.MAP)
     }
 
+    // Bottom navigation is now managed by BottomNavigationHelper and layout_bottom_navigation.xml
+
+    // ==============================
+    // PERMISSION LOKASI
+    // ==============================
+
     private fun hasLocationPermission(): Boolean {
-        val finePermission = ContextCompat.checkSelfPermission(
+
+        val fine = ContextCompat.checkSelfPermission(
             this,
             Manifest.permission.ACCESS_FINE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
 
-        val coarsePermission = ContextCompat.checkSelfPermission(
+        val coarse = ContextCompat.checkSelfPermission(
             this,
             Manifest.permission.ACCESS_COARSE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
 
-        return finePermission || coarsePermission
+        return fine || coarse
     }
+
+    // ==============================
+    // DETEKSI DAERAH
+    // ==============================
+
+    private fun getDetectedArea(
+        latitude: Double,
+        longitude: Double
+    ): String {
+
+        return try {
+
+            if (!Geocoder.isPresent()) {
+                return "Lokasi sekitar kamu"
+            }
+
+            val geocoder = Geocoder(
+                this,
+                Locale("id", "ID")
+            )
+
+            @Suppress("DEPRECATION")
+            val addresses: List<Address>? =
+                geocoder.getFromLocation(
+                    latitude,
+                    longitude,
+                    1
+                )
+
+            val address = addresses?.firstOrNull()
+
+            address?.subLocality
+                ?: address?.locality
+                ?: address?.subAdminArea
+                ?: address?.adminArea
+                ?: "Lokasi sekitar kamu"
+
+        } catch (_: Exception) {
+            "Lokasi sekitar kamu"
+        }
+    }
+
+    // ==============================
+    // MENGAMBIL GPS
+    // ==============================
 
     @Suppress("MissingPermission")
     private fun getUserLocation() {
+
         if (!hasLocationPermission()) return
 
         try {
+
             statusText.text = "Memeriksa lokasi perangkat..."
+            areaInfo.text = "📍 Lokasi: Mendeteksi lokasi..."
 
             val providers = listOf(
                 LocationManager.GPS_PROVIDER,
@@ -167,45 +373,50 @@ class BankMapActivity : AppCompatActivity() {
             var bestLocation: Location? = null
 
             for (provider in providers) {
+
                 try {
+
                     if (locationManager.isProviderEnabled(provider)) {
-                        val lastLocation =
+
+                        val location =
                             locationManager.getLastKnownLocation(provider)
 
                         if (
-                            lastLocation != null &&
+                            location != null &&
                             (
                                     bestLocation == null ||
-                                            lastLocation.accuracy < bestLocation.accuracy
+                                            location.accuracy < bestLocation.accuracy
                                     )
                         ) {
-                            bestLocation = lastLocation
+                            bestLocation = location
                         }
                     }
-                } catch (_: Exception) {
-                    // Provider lokasi ini tidak tersedia.
-                }
+
+                } catch (_: Exception) {}
             }
 
             if (bestLocation != null) {
+
                 currentLocation = bestLocation
+
                 loadNearbyBanks(
                     bestLocation.latitude,
                     bestLocation.longitude
                 )
+
                 return
             }
 
             statusText.text =
-                "Sedang mendapatkan lokasi. Pastikan layanan lokasi aktif..."
+                "Sedang mendapatkan lokasi GPS..."
 
             val listener = object : LocationListener {
+
                 override fun onLocationChanged(location: Location) {
+
                     try {
                         locationManager.removeUpdates(this)
-                    } catch (_: SecurityException) {
-                        // Izin lokasi tidak tersedia.
-                    }
+                    } catch (_: Exception) {}
 
                     locationListener = null
                     currentLocation = location
@@ -218,11 +429,15 @@ class BankMapActivity : AppCompatActivity() {
             }
 
             locationListener = listener
+
             var requested = false
 
             for (provider in providers) {
+
                 try {
+
                     if (locationManager.isProviderEnabled(provider)) {
+
                         locationManager.requestLocationUpdates(
                             provider,
                             2000L,
@@ -230,205 +445,294 @@ class BankMapActivity : AppCompatActivity() {
                             listener,
                             android.os.Looper.getMainLooper()
                         )
+
                         requested = true
                     }
-                } catch (_: Exception) {
-                    // Coba provider berikutnya.
-                }
+
+                } catch (_: Exception) {}
             }
 
             if (!requested) {
                 statusText.text =
-                    "Aktifkan layanan lokasi pada perangkat."
+                    "Aktifkan GPS atau layanan lokasi perangkat."
             }
-        } catch (_: SecurityException) {
-            statusText.text = "Izin lokasi belum tersedia."
+
         } catch (_: Exception) {
-            statusText.text = "Gagal mendapatkan lokasi."
+
+            statusText.text =
+                "Gagal mendapatkan lokasi."
         }
     }
 
-    private fun loadNearbyBanks(lat: Double, lon: Double) {
-        statusText.text =
-            "Mencari tempat daur ulang dalam radius 5 km..."
+    // ==============================
+    // MULTI KEYWORD SEARCH
+    // ==============================
 
-        listLayout.removeAllViews()
+    private fun loadNearbyBanks(
+        lat: Double,
+        lon: Double
+    ) {
+
+        runOnUiThread {
+            statusText.text =
+                "Mencari tempat pengelolaan sampah..."
+
+            listLayout.removeAllViews()
+        }
 
         executor.execute {
+
             try {
-                val query = """
-                    [out:json][timeout:25];
-                    nwr(around:5000,$lat,$lon)["amenity"="recycling"];
-                    out center tags;
-                """.trimIndent()
 
-                val endpoints = listOf(
-                    "https://overpass-api.de/api/interpreter",
-                    "https://overpass.private.coffee/api/interpreter",
-                    "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
-                )
+                val detectedArea = getDetectedArea(lat, lon)
 
-                var response: String? = null
-                val errors = mutableListOf<String>()
+                runOnUiThread {
+                    currentArea = detectedArea
+                    areaInfo.text =
+                        "📍 Lokasi kamu: $detectedArea"
 
-
-                for ((index, endpoint) in endpoints.withIndex()) {
-                    var connection: HttpURLConnection? = null
-
-                    try {
-                        // Jeda bertahap sebelum mencoba server berikutnya.
-                        if (index > 0) {
-                            val delayMillis = 2000L * (1L shl (index - 1))
-                            Thread.sleep(delayMillis)
-                        }
-
-                        connection = URL(endpoint)
-                            .openConnection() as HttpURLConnection
-
-                        connection.requestMethod = "POST"
-                        connection.connectTimeout = 20000
-                        connection.readTimeout = 45000
-                        connection.doOutput = true
-
-                        connection.setRequestProperty(
-                            "Content-Type",
-                            "application/x-www-form-urlencoded; charset=UTF-8"
-                        )
-
-                        connection.setRequestProperty(
-                            "User-Agent",
-                            "PilahYukAndroid/1.0"
-                        )
-
-                        val body = "data=" + URLEncoder.encode(query, "UTF-8")
-
-                        connection.outputStream.use { output ->
-                            output.write(body.toByteArray(Charsets.UTF_8))
-                        }
-
-                        val code = connection.responseCode
-
-                        val stream = if (code in 200..299) {
-                            connection.inputStream
-                        } else {
-                            connection.errorStream
-                        }
-
-                        val responseText = stream?.bufferedReader()?.use {
-                            it.readText()
-                        } ?: ""
-
-                        if (code !in 200..299) {
-                            throw Exception("HTTP $code")
-                        }
-
-                        JSONObject(responseText)
-                        response = responseText
-                        break
-
-                    } catch (e: Exception) {
-                        errors.add(
-                            "${URL(endpoint).host}: ${e.message ?: "permintaan gagal"}"
-                        )
-                    } finally {
-                        connection?.disconnect()
-                    }
+                    statusText.text =
+                        "Mencari lokasi di sekitar $detectedArea..."
                 }
 
-
-                val responseText = response ?: throw Exception(
-                    "Semua server Overpass gagal: " +
-                            errors.joinToString(" | ")
+                val endpoints = listOf(
+                    "https://overpass.kumi.systems/api/interpreter",
+                    "https://lz4.overpass-api.de/api/interpreter",
+                    "https://z.overpass-api.de/api/interpreter",
+                    "https://overpass-api.de/api/interpreter"
                 )
 
-                val elements = JSONObject(responseText)
-                    .getJSONArray("elements")
+                val searchRadii = listOf(
+                    3000,
+                    7000,
+                    12000,
+                    20000,
+                    30000
+                )
 
-                val results = mutableListOf<BankSampah>()
+                val allResults = mutableListOf<BankSampah>()
+                val errors = mutableListOf<String>()
 
-                for (i in 0 until elements.length()) {
-                    val item = elements.getJSONObject(i)
-                    val tags = item.optJSONObject("tags")
-                        ?: JSONObject()
+                var successfulSearch = false
 
-                    val center = item.optJSONObject("center")
+                for (radius in searchRadii) {
 
-                    val itemLat = if (item.has("lat")) {
-                        item.optDouble("lat", Double.NaN)
-                    } else {
-                        center?.optDouble("lat", Double.NaN)
-                            ?: Double.NaN
+                    runOnUiThread {
+                        statusText.text =
+                            "Memperluas pencarian hingga ${radius / 1000} km..."
                     }
 
-                    val itemLon = if (item.has("lon")) {
-                        item.optDouble("lon", Double.NaN)
-                    } else {
-                        center?.optDouble("lon", Double.NaN)
-                            ?: Double.NaN
+                    val query = """
+                        [out:json][timeout:45];
+                        (
+                          nwr(around:$radius,$lat,$lon)
+                            ["amenity"~"^(recycling|waste_disposal|waste_transfer_station)$"];
+
+                          nwr(around:$radius,$lat,$lon)
+                            ["recycling_type"="centre"];
+
+                          nwr(around:$radius,$lat,$lon)
+                            ["landuse"="landfill"];
+
+                          nwr(around:$radius,$lat,$lon)
+                            ["name"~"bank sampah|waste bank|tempat sampah|tong sampah|TPS|tempat penampungan|daur ulang|recycling|waste management|pengolahan sampah|kompos|composting|pengepul|lapak barang bekas",i];
+
+                          nwr(around:$radius,$lat,$lon)
+                            ["shop"="waste"];
+                        );
+                        out center tags;
+                    """.trimIndent()
+
+                    var response: String? = null
+
+                    for ((index, endpoint) in endpoints.withIndex()) {
+
+                        var connection: HttpURLConnection? = null
+
+                        try {
+
+                            if (index > 0) {
+                                Thread.sleep(1200L * index)
+                            }
+
+                            connection =
+                                URL(endpoint).openConnection()
+                                        as HttpURLConnection
+
+                            connection.requestMethod = "POST"
+                            connection.connectTimeout = 20000
+                            connection.readTimeout = 50000
+                            connection.doOutput = true
+
+                            connection.setRequestProperty(
+                                "Content-Type",
+                                "application/x-www-form-urlencoded; charset=UTF-8"
+                            )
+
+                            connection.setRequestProperty(
+                                "User-Agent",
+                                "PilahYukApp/1.0"
+                            )
+
+                            val body = "data=" +
+                                    URLEncoder.encode(query, "UTF-8")
+
+                            connection.outputStream.use {
+                                it.write(
+                                    body.toByteArray(Charsets.UTF_8)
+                                )
+                            }
+
+                            val code = connection.responseCode
+
+                            if (code !in 200..299) {
+                                throw Exception("HTTP $code")
+                            }
+
+                            val result = connection.inputStream
+                                .bufferedReader()
+                                .use { it.readText() }
+
+                            JSONObject(result)
+
+                            response = result
+                            successfulSearch = true
+
+                            break
+
+                        } catch (e: Exception) {
+
+                            errors.add(
+                                "${URL(endpoint).host}: ${e.message}"
+                            )
+
+                        } finally {
+                            connection?.disconnect()
+                        }
                     }
 
-                    if (!itemLat.isFinite() || !itemLon.isFinite()) {
+                    if (response == null) {
                         continue
                     }
 
-                    val name = tags.optString("name")
-                        .takeIf {
-                            it.isNotBlank() && it != "null"
+                    val elements = JSONObject(response)
+                        .getJSONArray("elements")
+
+                    for (i in 0 until elements.length()) {
+
+                        val item = elements.getJSONObject(i)
+
+                        val tags = item.optJSONObject("tags")
+                            ?: JSONObject()
+
+                        val center = item.optJSONObject("center")
+
+                        val itemLat = if (item.has("lat")) {
+                            item.optDouble("lat", Double.NaN)
+                        } else {
+                            center?.optDouble("lat", Double.NaN)
+                                ?: Double.NaN
                         }
-                        ?: "Tempat daur ulang tanpa nama"
 
-                    val address = buildAddress(tags)
+                        val itemLon = if (item.has("lon")) {
+                            item.optDouble("lon", Double.NaN)
+                        } else {
+                            center?.optDouble("lon", Double.NaN)
+                                ?: Double.NaN
+                        }
 
-                    val distanceResult = FloatArray(1)
+                        if (
+                            !itemLat.isFinite() ||
+                            !itemLon.isFinite()
+                        ) {
+                            continue
+                        }
 
-                    Location.distanceBetween(
-                        lat,
-                        lon,
-                        itemLat,
-                        itemLon,
-                        distanceResult
-                    )
+                        val name = tags.optString("name")
+                            .takeIf {
+                                it.isNotBlank() && it != "null"
+                            }
+                            ?: "Tempat pengelolaan sampah tanpa nama"
 
-                    results.add(
-                        BankSampah(
-                            name = name,
-                            address = address,
-                            latitude = itemLat,
-                            longitude = itemLon,
-                            distance = distanceResult[0]
+                        val address = buildAddress(tags)
+
+                        val category = detectCategory(
+                            name,
+                            tags
                         )
+
+                        val distanceResult = FloatArray(1)
+
+                        Location.distanceBetween(
+                            lat,
+                            lon,
+                            itemLat,
+                            itemLon,
+                            distanceResult
+                        )
+
+                        allResults.add(
+                            BankSampah(
+                                name = name,
+                                address = address,
+                                latitude = itemLat,
+                                longitude = itemLon,
+                                distance = distanceResult[0],
+                                category = category
+                            )
+                        )
+                    }
+
+                    val uniqueResults = allResults.distinctBy {
+                        "${it.latitude},${it.longitude}"
+                    }
+
+                    if (uniqueResults.size >= 10) {
+                        break
+                    }
+                }
+
+                if (!successfulSearch) {
+
+                    throw Exception(
+                        errors.takeLast(4).joinToString(" | ")
                     )
                 }
 
-                val sortedResults = results
+                val sortedResults = allResults
                     .distinctBy {
                         "${it.latitude},${it.longitude}"
                     }
-                    .sortedBy { it.distance }
-
-                runOnUiThread {
-                    statusText.text = if (sortedResults.isEmpty()) {
-                        "Belum ada tempat daur ulang yang tercatat dalam radius 5 km."
-                    } else {
-                        "Ditemukan ${sortedResults.size} tempat dalam radius 5 km."
+                    .sortedBy {
+                        it.distance
                     }
 
-                    listLayout.removeAllViews()
-
-                    sortedResults.forEach { bank ->
-                        addBankCard(bank)
-                    }
-                }
-            } catch (e: Exception) {
                 runOnUiThread {
+
+                    allBanks.clear()
+                    allBanks.addAll(sortedResults)
+
                     statusText.text =
-                        "Gagal mengambil data. Periksa internet lalu coba lagi."
+                        "Ditemukan ${sortedResults.size} lokasi terdekat."
+
+                    filterBanks()
+                }
+
+            } catch (e: Exception) {
+
+                runOnUiThread {
+
+                    statusText.text =
+                        "Gagal mengambil data lokasi."
+
+                    showEmptyState(
+                        "Data belum tersedia",
+                        "Periksa koneksi internet atau coba kembali."
+                    )
 
                     Toast.makeText(
                         this,
-                        "Pencarian gagal: ${
-                            e.message ?: "koneksi bermasalah"
-                        }",
+                        "Detail: ${e.message}",
                         Toast.LENGTH_LONG
                     ).show()
                 }
@@ -436,109 +740,290 @@ class BankMapActivity : AppCompatActivity() {
         }
     }
 
-    private fun buildAddress(tags: JSONObject): String {
-        val fullAddress = tags.optString("addr:full", "")
+    // ==============================
+    // DETEKSI KATEGORI TEMPAT
+    // ==============================
 
-        if (fullAddress.isNotBlank() && fullAddress != "null") {
-            return fullAddress
+    private fun detectCategory(
+        name: String,
+        tags: JSONObject
+    ): String {
+
+        val lowerName = name.lowercase(Locale.ROOT)
+
+        val amenity = tags.optString("amenity")
+            .lowercase(Locale.ROOT)
+
+        val landuse = tags.optString("landuse")
+            .lowercase(Locale.ROOT)
+
+        val recyclingType = tags.optString("recycling_type")
+            .lowercase(Locale.ROOT)
+
+        return when {
+
+            lowerName.contains("bank sampah") ||
+                    lowerName.contains("waste bank") ->
+                "Bank Sampah"
+
+            amenity == "recycling" ||
+                    recyclingType == "centre" ||
+                    lowerName.contains("daur ulang") ||
+                    lowerName.contains("recycling") ->
+                "Tempat Daur Ulang"
+
+            amenity == "waste_disposal" ||
+                    amenity == "waste_transfer_station" ||
+                    lowerName.contains("tps") ||
+                    lowerName.contains("tempat penampungan") ->
+                "TPS / Penampungan Sampah"
+
+            landuse == "landfill" ->
+                "Tempat Pembuangan Sampah"
+
+            lowerName.contains("kompos") ||
+                    lowerName.contains("compost") ->
+                "Pengolahan Kompos"
+
+            lowerName.contains("pengepul") ||
+                    lowerName.contains("lapak") ->
+                "Pengepul Sampah"
+
+            tags.optString("shop") == "waste" ->
+                "Pengelolaan Sampah"
+
+            else ->
+                "Fasilitas Sampah"
+        }
+    }
+
+    // ==============================
+    // ALAMAT
+    // ==============================
+
+    private fun buildAddress(tags: JSONObject): String {
+
+        val full = tags.optString("addr:full", "")
+
+        if (full.isNotBlank() && full != "null") {
+            return full
         }
 
         val parts = mutableListOf<String>()
 
-        val street = tags.optString("addr:street", "")
-        val houseNumber = tags.optString("addr:housenumber", "")
-        val village = tags.optString("addr:suburb", "")
-        val city = tags.optString("addr:city", "")
+        listOf(
+            "addr:street",
+            "addr:suburb",
+            "addr:city"
+        ).forEach { key ->
 
-        if (street.isNotBlank() && street != "null") {
-            parts.add(street)
+            val value = tags.optString(key, "")
+
+            if (value.isNotBlank() && value != "null") {
+                parts.add(value)
+            }
         }
 
-        if (houseNumber.isNotBlank() && houseNumber != "null") {
-            parts.add("No. $houseNumber")
+        return parts.joinToString(", ")
+            .ifBlank {
+                "Alamat belum tersedia"
+            }
+    }
+
+    // ==============================
+    // PENCARIAN MANUAL
+    // ==============================
+
+    private fun filterBanks() {
+
+        val keyword = searchInput.text.toString()
+            .trim()
+            .lowercase(Locale.getDefault())
+
+        val filtered = allBanks.filter { bank ->
+
+            bank.name.lowercase(Locale.getDefault())
+                .contains(keyword) ||
+
+                    bank.address.lowercase(Locale.getDefault())
+                        .contains(keyword) ||
+
+                    bank.category.lowercase(Locale.getDefault())
+                        .contains(keyword)
         }
 
-        if (village.isNotBlank() && village != "null") {
-            parts.add(village)
+        listLayout.removeAllViews()
+
+        if (filtered.isEmpty()) {
+
+            showEmptyState(
+                "Lokasi tidak ditemukan",
+                "Coba kata kunci lain atau cari lokasi terdekat kembali."
+            )
+
+            return
         }
 
-        if (city.isNotBlank() && city != "null") {
-            parts.add(city)
-        }
-
-        return parts.joinToString(", ").ifBlank {
-            "Alamat belum tersedia di OpenStreetMap"
+        filtered.forEach { bank ->
+            addBankCard(bank)
         }
     }
 
-    private fun addBankCard(bank: BankSampah) {
+    // ==============================
+    // EMPTY STATE
+    // ==============================
+
+    private fun showEmptyState(
+        title: String,
+        description: String
+    ) {
+
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(16, 14, 16, 14)
-            setBackgroundColor(android.graphics.Color.WHITE)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(18), dp(22), dp(18), dp(22))
+            background = roundedBackground(Color.WHITE, 18)
+        }
+
+        val icon = TextView(this).apply {
+            text = "⌕"
+            textSize = 32f
+            setTextColor(0xFF829187.toInt())
+        }
+
+        val heading = TextView(this).apply {
+            text = title
+            textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(darkText)
+            setPadding(0, dp(5), 0, dp(3))
+        }
+
+        val detail = TextView(this).apply {
+            text = description
+            textSize = 11f
+            setTextColor(Color.GRAY)
+        }
+
+        card.addView(icon)
+        card.addView(heading)
+        card.addView(detail)
+
+        listLayout.addView(
+            card,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(118)
+            )
+        )
+    }
+
+    // ==============================
+    // KARTU HASIL PENCARIAN
+    // ==============================
+
+    private fun addBankCard(bank: BankSampah) {
+
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            background = roundedBackground(Color.WHITE, 18)
         }
 
         val name = TextView(this).apply {
-            text = "♻️ ${bank.name}"
-            textSize = 17f
-            setTextColor(0xFF24643A.toInt())
+            text = "♻  ${bank.name}"
+            textSize = 14f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(darkText)
+        }
+
+        val category = TextView(this).apply {
+            text = bank.category
+            textSize = 10f
+            setTextColor(green)
+            setPadding(dp(9), dp(5), dp(9), dp(5))
+            background = roundedBackground(
+                0xFFEAF3ED.toInt(),
+                20
+            )
         }
 
         val address = TextView(this).apply {
             text = bank.address
-            textSize = 14f
-            setTextColor(0xFF555555.toInt())
-            setPadding(0, 8, 0, 6)
+            textSize = 11f
+            setTextColor(0xFF758078.toInt())
+            setPadding(0, dp(8), 0, dp(8))
         }
-
-        val distanceKm = bank.distance / 1000f
 
         val distance = TextView(this).apply {
             text = String.format(
                 Locale.getDefault(),
-                "Jarak garis lurus: %.2f km",
-                distanceKm
+                "⌖  Sekitar %.2f km dari kamu",
+                bank.distance / 1000f
             )
-            textSize = 13f
-            setTextColor(0xFF666666.toInt())
+
+            textSize = 11f
+            setTextColor(green)
         }
 
-        val routeButton = Button(this).apply {
-            text = "Lihat Rute di Google Maps"
+        val button = TextView(this).apply {
+            text = "Lihat Rute di Google Maps  →"
+            textSize = 11f
+            gravity = Gravity.CENTER
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = roundedBackground(green, 25)
+
             setOnClickListener {
                 openGoogleMapsRoute(bank)
             }
         }
 
         card.addView(name)
+
+        card.addView(
+            category,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(8)
+            }
+        )
+
         card.addView(address)
         card.addView(distance)
-        card.addView(routeButton)
 
-        val cardParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            bottomMargin = 10
-        }
-
-        listLayout.addView(card, cardParams)
-
-        val divider = android.view.View(this).apply {
-            setBackgroundColor(0xFFE1E8E1.toInt())
-        }
+        card.addView(
+            button,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(38)
+            ).apply {
+                topMargin = dp(12)
+            }
+        )
 
         listLayout.addView(
-            divider,
+            card,
             LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                1
-            )
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = dp(10)
+            }
         )
     }
 
+    // ==============================
+    // GOOGLE MAPS
+    // ==============================
+
     private fun openGoogleMapsRoute(bank: BankSampah) {
-        val destination = "${bank.latitude},${bank.longitude}"
+
+        val destination =
+            "${bank.latitude},${bank.longitude}"
 
         val uri = Uri.parse(
             "https://www.google.com/maps/dir/?api=1" +
@@ -546,29 +1031,36 @@ class BankMapActivity : AppCompatActivity() {
                     "&travelmode=driving"
         )
 
-        val intent = Intent(Intent.ACTION_VIEW, uri)
-
         try {
-            startActivity(intent)
+
+            startActivity(
+                Intent(Intent.ACTION_VIEW, uri)
+            )
+
         } catch (_: Exception) {
+
             Toast.makeText(
                 this,
-                "Tidak dapat membuka petunjuk arah.",
+                "Tidak dapat membuka Google Maps.",
                 Toast.LENGTH_LONG
             ).show()
         }
     }
 
+    // ==============================
+    // DESTROY
+    // ==============================
+
     override fun onDestroy() {
-        locationListener?.let { listener ->
+
+        locationListener?.let {
             try {
-                locationManager.removeUpdates(listener)
-            } catch (_: Exception) {
-                // Tidak ada pembaruan lokasi yang perlu dihentikan.
-            }
+                locationManager.removeUpdates(it)
+            } catch (_: Exception) {}
         }
 
         executor.shutdownNow()
+
         super.onDestroy()
     }
 }

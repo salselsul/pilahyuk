@@ -1,137 +1,472 @@
 <?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F3F7F4"
+    android:clipChildren="false"
+    android:clipToPadding="false">
+
+    <!-- MAIN SCROLLABLE CONTENT -->
     <ScrollView
-        xmlns:android="http://schemas.android.com/apk/res/android"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#F5F8F4">
+        android:layout_above="@id/bottomNavigation"
+        android:fillViewport="true"
+        android:scrollbars="none">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="24dp">
 
-            <TextView
+            <!-- HEADER BAR -->
+            <RelativeLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Scan Sampah"
-                android:textSize="26sp"
-                android:textStyle="bold"
-                android:textColor="#245D36"
-                android:layout_marginTop="15dp"/>
+                android:layout_height="wrap_content">
 
-            <TextView
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Scan Sampah"
+                        android:textColor="#126B50"
+                        android:textSize="22sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Arahkan kamera ke objek sampahmu"
+                        android:textColor="#67786E"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <!-- TOMBOL SENTER -->
+                <TextView
+                    android:id="@+id/btnFlash"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:background="@drawable/bg_btn_circle_white"
+                    android:clickable="true"
+                    android:contentDescription="Senter"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="⚡"
+                    android:textSize="18sp" />
+
+            </RelativeLayout>
+
+            <!-- AREA PREVIEW KAMERA -->
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Ambil foto sampah untuk mengetahui jenis dan cara pengolahannya."
-                android:textSize="14sp"
-                android:textColor="#666666"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="20dp"/>
+                android:layout_height="320dp"
+                android:layout_marginTop="14dp">
 
-            <ImageView
-                android:id="@+id/imagePreview"
-                android:layout_width="match_parent"
-                android:layout_height="260dp"
-                android:background="#E3EDE2"
-                android:scaleType="centerCrop"
-                android:contentDescription="Foto sampah"/>
+                <androidx.camera.view.PreviewView
+                    android:id="@+id/viewFinder"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_camera_frame" />
 
-            <TextView
-                android:id="@+id/scanStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Belum ada foto. Silakan ambil gambar sampah."
-                android:textColor="#555555"
-                android:textSize="14sp"
-                android:gravity="center"
-                android:layout_marginTop="15dp"
-                android:layout_marginBottom="15dp"/>
+                <ImageView
+                    android:id="@+id/capturedImageView"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:background="@drawable/bg_camera_frame"
+                    android:clipToOutline="true"
+                    android:contentDescription="Foto Sampah"
+                    android:visibility="gone" />
 
-            <Button
-                android:id="@+id/btnTakePhoto"
-                android:layout_width="match_parent"
-                android:layout_height="55dp"
-                android:text="📷 Ambil Foto"
-                android:textAllCaps="false"
-                android:backgroundTint="#25895C"/>
+                <com.example.pilahyuk.CornerBracketOverlay
+                    android:id="@+id/cornerOverlay"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
 
-            <!-- Pilihan kategori -->
+                <View
+                    android:id="@+id/darkOverlay"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="#A0000000"
+                    android:visibility="gone" />
+
+                <ProgressBar
+                    android:id="@+id/loadingProgress"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="center"
+                    android:indeterminateTint="#159B6B"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tvFrameInstruction"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|center_horizontal"
+                    android:layout_marginBottom="16dp"
+                    android:background="@drawable/bg_badge_confidence"
+                    android:backgroundTint="#70000000"
+                    android:paddingStart="14dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="6dp"
+                    android:text="Posisikan sampah di dalam bingkai"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12sp" />
+
+            </FrameLayout>
+
+            <!-- TOMBOL KONTROL KAMERA -->
             <LinearLayout
-                android:id="@+id/categoryContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone"
-                android:layout_marginTop="20dp">
+                android:layout_marginTop="16dp"
+                android:gravity="center"
+                android:orientation="horizontal">
 
-                <TextView
-                    android:layout_width="match_parent"
+                <!-- GALERI -->
+                <LinearLayout
+                    android:id="@+id/btnGallery"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Pilih Jenis Sampah"
-                    android:textSize="19sp"
-                    android:textStyle="bold"
-                    android:textColor="#245D36"
-                    android:layout_marginBottom="10dp"/>
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical">
 
-                <Button
-                    android:id="@+id/btnOrganic"
-                    android:layout_width="match_parent"
-                    android:layout_height="50dp"
-                    android:text="🍃 Organik"
-                    android:textAllCaps="false"
-                    android:backgroundTint="#DCEEDB"
-                    android:textColor="#245D36"/>
+                    <TextView
+                        android:layout_width="50dp"
+                        android:layout_height="50dp"
+                        android:background="@drawable/bg_btn_circle_white"
+                        android:gravity="center"
+                        android:text="🖼️"
+                        android:textSize="20sp" />
 
-                <Button
-                    android:id="@+id/btnPlastic"
-                    android:layout_width="match_parent"
-                    android:layout_height="50dp"
-                    android:text="♻️ Plastik"
-                    android:textAllCaps="false"
-                    android:backgroundTint="#DCEEDB"
-                    android:textColor="#245D36"/>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Galeri"
+                        android:textColor="#26392F"
+                        android:textSize="12sp" />
+                </LinearLayout>
 
-                <Button
-                    android:id="@+id/btnPaper"
-                    android:layout_width="match_parent"
-                    android:layout_height="50dp"
-                    android:text="📄 Kertas"
-                    android:textAllCaps="false"
-                    android:backgroundTint="#DCEEDB"
-                    android:textColor="#245D36"/>
-
-                <Button
-                    android:id="@+id/btnResidual"
-                    android:layout_width="match_parent"
-                    android:layout_height="50dp"
-                    android:text="🗑️ Residu"
-                    android:textAllCaps="false"
-                    android:backgroundTint="#DCEEDB"
-                    android:textColor="#245D36"/>
-
-                <TextView
-                    android:id="@+id/tvWasteResult"
-                    android:layout_width="match_parent"
+                <!-- AMBIL FOTO -->
+                <LinearLayout
+                    android:id="@+id/btnTakePhoto"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text=""
-                    android:textSize="15sp"
-                    android:textColor="#245D36"
-                    android:background="#E4F3E5"
-                    android:padding="16dp"
-                    android:layout_marginTop="12dp"
-                    android:visibility="gone"/>
+                    android:layout_marginStart="36dp"
+                    android:layout_marginEnd="36dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:background="@drawable/bg_btn_circle_green"
+                        android:elevation="4dp"
+                        android:gravity="center"
+                        android:text="📷"
+                        android:textColor="#FFFFFF"
+                        android:textSize="26sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:text="Ambil Foto"
+                        android:textColor="#159B6B"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- ULANG -->
+                <LinearLayout
+                    android:id="@+id/btnRetry"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="50dp"
+                        android:layout_height="50dp"
+                        android:background="@drawable/bg_btn_circle_white"
+                        android:gravity="center"
+                        android:text="🔄"
+                        android:textSize="20sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Ulang"
+                        android:textColor="#26392F"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
             </LinearLayout>
 
-            <Button
-                android:id="@+id/btnBack"
+            <!-- KARTU INFORMASI / HASIL SCANNER -->
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:text="Kembali ke Home"
-                android:textAllCaps="false"
-                android:backgroundTint="#DCEEDB"
-                android:textColor="#245D36"
-                android:layout_marginTop="15dp"/>
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp">
+
+                <!-- STATE IDLE -->
+                <LinearLayout
+                    android:id="@+id/cardIdle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_scanner_card"
+                    android:elevation="2dp"
+                    android:orientation="vertical"
+                    android:padding="18dp"
+                    android:visibility="visible">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Ketuk tombol kamera untuk mengenali jenis sampah."
+                        android:textColor="#17251F"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="Hasil otomatis tersimpan ke Riwayat di tab Profil."
+                        android:textColor="#5D6D62"
+                        android:textSize="13sp" />
+
+                </LinearLayout>
+
+                <!-- STATE LOADING -->
+                <LinearLayout
+                    android:id="@+id/cardLoading"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_scanner_card"
+                    android:elevation="2dp"
+                    android:orientation="vertical"
+                    android:padding="18dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Sedang menganalisis objek sampah..."
+                        android:textColor="#126B50"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="Mohon tunggu sebentar, sistem sedang mengenali jenis material dan saran penanganannya."
+                        android:textColor="#5D6D62"
+                        android:textSize="13sp" />
+
+                </LinearLayout>
+
+                <!-- STATE SUCCESS -->
+                <LinearLayout
+                    android:id="@+id/cardSuccess"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_scanner_card"
+                    android:elevation="3dp"
+                    android:orientation="vertical"
+                    android:padding="18dp"
+                    android:visibility="gone">
+
+                    <RelativeLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <TextView
+                            android:id="@+id/tvCategoryBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentStart="true"
+                            android:background="@drawable/bg_badge_success"
+                            android:paddingStart="12dp"
+                            android:paddingTop="5dp"
+                            android:paddingEnd="12dp"
+                            android:paddingBottom="5dp"
+                            android:text="Anorganik"
+                            android:textColor="#126B50"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvConfidenceBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentEnd="true"
+                            android:background="@drawable/bg_badge_confidence"
+                            android:paddingStart="12dp"
+                            android:paddingTop="5dp"
+                            android:paddingEnd="12dp"
+                            android:paddingBottom="5dp"
+                            android:text="96% cocok"
+                            android:textColor="#4E6054"
+                            android:textSize="12sp" />
+
+                    </RelativeLayout>
+
+                    <TextView
+                        android:id="@+id/tvWasteTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="Botol Plastik"
+                        android:textColor="#126B50"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvWasteDesc"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="Cuci bersih, lepaskan label, dan pipihkan sebelum disetor ke bank sampah."
+                        android:textColor="#435248"
+                        android:textSize="13sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnGuide"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_btn_light_green"
+                            android:backgroundTint="@null"
+                            android:text="Lihat Panduan"
+                            android:textAllCaps="false"
+                            android:textColor="#159B6B"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            app:backgroundTint="@null" />
+
+                        <Button
+                            android:id="@+id/btnBank"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_btn_green"
+                            android:backgroundTint="@null"
+                            android:text="Bank Sampah"
+                            android:textAllCaps="false"
+                            android:textColor="#FFFFFF"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            app:backgroundTint="@null" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+                <!-- STATE ERROR -->
+                <LinearLayout
+                    android:id="@+id/cardError"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card_error"
+                    android:elevation="2dp"
+                    android:orientation="vertical"
+                    android:padding="18dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_badge_error"
+                        android:paddingStart="12dp"
+                        android:paddingTop="5dp"
+                        android:paddingEnd="12dp"
+                        android:paddingBottom="5dp"
+                        android:text="Gagal Memindai"
+                        android:textColor="#E53945"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="Objek belum dikenali / terlalu buram"
+                        android:textColor="#9E1B24"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="Pastikan pencahayaan cukup terang, kamera tidak goyang, dan objek sampah terlihat jelas di dalam bingkai."
+                        android:textColor="#782E33"
+                        android:textSize="13sp" />
+
+                    <Button
+                        android:id="@+id/btnRetryScan"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_btn_red"
+                        android:backgroundTint="@null"
+                        android:text="Foto Ulang"
+                        android:textAllCaps="false"
+                        android:textColor="#FFFFFF"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        app:backgroundTint="@null" />
+
+                </LinearLayout>
+
+            </FrameLayout>
 
         </LinearLayout>
     </ScrollView>
+
+    <!-- BOTTOM NAVIGATION PILAHYUK -->
+    <include
+        android:id="@+id/bottomNavigation"
+        layout="@layout/layout_bottom_navigation"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true" />
+
+</RelativeLayout>

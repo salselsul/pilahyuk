@@ -1,143 +1,290 @@
 package com.example.pilahyuk
 
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Outline
 import android.os.Bundle
+import android.view.View
+import android.view.ViewOutlineProvider
+import android.widget.FrameLayout
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.switchmaterial.SwitchMaterial
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.postgrest.from
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 
 class ProfileActivity : AppCompatActivity() {
 
-    private var isIndonesian = true
+    private val preferences by lazy { ProfilePreferences.prefs(this) }
 
-    // Pengaturan bahasa bersama untuk seluruh aplikasi
-    private val preferences by lazy {
-        getSharedPreferences("PilahYukSettings", MODE_PRIVATE)
-    }
+    private lateinit var avatarContainer: FrameLayout
+    private lateinit var ivProfileAvatar: ImageView
+    private lateinit var profileName: TextView
+    private lateinit var profileEmail: TextView
+    private lateinit var profileRoleBadge: TextView
+
+    private lateinit var tvStatScanCount: TextView
+    private lateinit var tvStatBankCount: TextView
+    private lateinit var tvHistorySubtitle: TextView
+    private lateinit var tvReminderStatus: TextView
+    private lateinit var switchReminder: SwitchMaterial
+
+    private val editProfileLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == RESULT_OK) {
+                renderProfile()
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_profile)
 
-        // Ambil bahasa yang terakhir dipilih
-        isIndonesian = preferences.getString("language", "id") == "id"
+        bindViews()
+        setupCircularAvatar(ivProfileAvatar)
+        setupBottomNavigation()
+        setupListeners()
+        setupReminderToggle()
 
-        val menuLanguage = findViewById<TextView>(R.id.menuLanguage)
-        val menuContact = findViewById<TextView>(R.id.menuContact)
-        val menuAbout = findViewById<TextView>(R.id.menuAbout)
-        val menuPrivacy = findViewById<TextView>(R.id.menuPrivacy)
+        renderProfile()
+        renderStats()
+        syncFromSupabaseIfNeeded()
+    }
 
-        // Tampilkan bahasa sesuai pengaturan tersimpan
-        updateLanguage()
+    private fun bindViews() {
+        avatarContainer = findViewById(R.id.profileAvatarContainer)
+        ivProfileAvatar = findViewById(R.id.ivProfileAvatar)
+        profileName = findViewById(R.id.profileName)
+        profileEmail = findViewById(R.id.profileEmail)
+        profileRoleBadge = findViewById(R.id.profileRoleBadge)
 
-        // LANGUAGE
-        menuLanguage.setOnClickListener {
-            isIndonesian = !isIndonesian
+        tvStatScanCount = findViewById(R.id.tvStatScanCount)
+        tvStatBankCount = findViewById(R.id.tvStatBankCount)
+        tvHistorySubtitle = findViewById(R.id.tvHistorySubtitle)
+        tvReminderStatus = findViewById(R.id.tvReminderStatus)
+        switchReminder = findViewById(R.id.switchReminder)
+    }
 
-            preferences.edit()
-                .putString("language", if (isIndonesian) "id" else "en")
-                .apply()
+    private fun setupCircularAvatar(imageView: ImageView) {
+        imageView.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                outline.setOval(0, 0, view.width, view.height)
+            }
+        }
+        imageView.clipToOutline = true
+    }
 
-            updateLanguage()
+    private fun setupListeners() {
+        val openEdit = View.OnClickListener {
+            editProfileLauncher.launch(Intent(this, EditProfileActivity::class.java))
         }
 
-        // CONTACT DEVELOPER
-        menuContact.setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle(
-                    if (isIndonesian) "Hubungi Pengembang"
-                    else "Contact Developer"
-                )
-                .setMessage(
-                    if (isIndonesian) {
-                        "Terima kasih telah menggunakan PilahYuk!"
-                    } else {
-                        "Thank you for using PilahYuk!"
-                    }
-                )
-                .setPositiveButton("OK", null)
-                .show()
+        findViewById<View>(R.id.btnHeaderEdit).setOnClickListener(openEdit)
+        findViewById<View>(R.id.menuEditProfile).setOnClickListener(openEdit)
+        avatarContainer.setOnClickListener(openEdit)
+
+        val openHistory = View.OnClickListener {
+            startActivity(Intent(this, ScanHistoryActivity::class.java))
         }
 
-        // ABOUT
-        menuAbout.setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle(
-                    if (isIndonesian) "Tentang PilahYuk"
-                    else "About PilahYuk"
-                )
-                .setMessage(
-                    if (isIndonesian) {
-                        "PilahYuk adalah aplikasi edukasi pemilahan sampah dan pencarian bank sampah terdekat untuk membantu menjaga lingkungan."
-                    } else {
-                        "PilahYuk is a waste sorting education and nearby waste bank finder application."
-                    }
-                )
-                .setPositiveButton("OK", null)
-                .show()
+        findViewById<View>(R.id.menuScanHistory).setOnClickListener(openHistory)
+        findViewById<View>(R.id.statScanHistory).setOnClickListener(openHistory)
+
+        findViewById<View>(R.id.statBankSampah).setOnClickListener {
+            startActivity(Intent(this, BankMapActivity::class.java))
         }
 
-        // PRIVACY
-        menuPrivacy.setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle(
-                    if (isIndonesian) "Kebijakan Privasi"
-                    else "Privacy Policy"
-                )
-                .setMessage(
-                    if (isIndonesian) {
-                        "PilahYuk menggunakan izin lokasi untuk membantu menemukan bank sampah terdekat. Data lokasi digunakan untuk kebutuhan fitur tersebut."
-                    } else {
-                        "PilahYuk uses location permission to help find nearby waste banks. Location data is used for this feature."
-                    }
-                )
-                .setPositiveButton("OK", null)
-                .show()
+        findViewById<View>(R.id.menuAbout).setOnClickListener {
+            showAboutBottomSheet()
         }
 
-        // LOGIN
-        findViewById<TextView>(R.id.btnLogin).setOnClickListener {
-            Toast.makeText(
-                this,
-                if (isIndonesian) "Fitur akun akan segera hadir."
-                else "Account feature is coming soon.",
-                Toast.LENGTH_SHORT
-            ).show()
+        findViewById<View>(R.id.menuSwitchAccount).setOnClickListener {
+            navigateToAuth()
+        }
+
+        findViewById<View>(R.id.menuLogout).setOnClickListener {
+            confirmLogout()
         }
     }
 
-    private fun updateLanguage() {
+    private fun setupReminderToggle() {
+        val enabled = ProfilePreferences.isReminderEnabled(preferences)
+        switchReminder.isChecked = enabled
+        updateReminderStatusText(enabled)
 
-        findViewById<TextView>(R.id.menuLanguage).text =
-            if (isIndonesian) "🌐  Bahasa Indonesia"
-            else "🌐  English"
+        switchReminder.setOnCheckedChangeListener { _, isChecked ->
+            ProfilePreferences.setReminderEnabled(preferences, isChecked)
+            updateReminderStatusText(isChecked)
+        }
 
-        findViewById<TextView>(R.id.profileTitle).text =
-            if (isIndonesian) "Profil" else "Profile"
+        findViewById<View>(R.id.menuReminder).setOnClickListener {
+            switchReminder.toggle()
+        }
+    }
 
-        findViewById<TextView>(R.id.guestTitle).text =
-            if (isIndonesian) "Pengguna Tamu" else "Guest User"
+    private fun updateReminderStatusText(enabled: Boolean) {
+        tvReminderStatus.text = if (enabled) "Aktif" else "Nonaktif"
+        tvReminderStatus.setTextColor(
+            if (enabled) Color.parseColor("#1F6F54")
+            else Color.parseColor("#728279")
+        )
+    }
 
-        findViewById<TextView>(R.id.guestDescription).text =
-            if (isIndonesian) {
-                "Nikmati fitur PilahYuk tanpa perlu membuat akun."
-            } else {
-                "Enjoy PilahYuk features without creating an account."
+    private fun renderProfile() {
+        val user = SupabaseClient.client.auth.currentSessionOrNull()?.user
+        val localName = ProfilePreferences.getFullName(preferences)
+        val localEmail = ProfilePreferences.getEmail(preferences)
+        val role = ProfilePreferences.getRole(preferences)
+        val avatarKey = ProfilePreferences.getAvatarName(preferences)
+
+        val displayName = when {
+            localName.isNotBlank() -> localName
+            user != null -> user.email?.substringBefore("@")?.takeIf { it.isNotBlank() }
+                ?: "Pengguna PilahYuk"
+            else -> "Pengguna Tamu"
+        }
+
+        val displayEmail = when {
+            localEmail.isNotBlank() -> localEmail
+            user != null -> user.email.orEmpty().ifBlank { "akun@pilahyuk.id" }
+            else -> "tamu@pilahyuk.id"
+        }
+
+        profileName.text = displayName
+        profileEmail.text = displayEmail
+        profileRoleBadge.text = role
+        ivProfileAvatar.setImageResource(ProfilePreferences.resolveAvatarRes(avatarKey))
+    }
+
+    private fun renderStats() {
+        val historyCount = ProfilePreferences.getScanHistory(preferences).size
+        tvStatScanCount.text = historyCount.toString()
+        tvStatBankCount.text = ProfilePreferences.DEFAULT_BANK_SAMPAH_COUNT.toString()
+        tvHistorySubtitle.text = if (historyCount == 0) {
+            "Belum ada riwayat scan"
+        } else {
+            "$historyCount hasil scan tersimpan"
+        }
+    }
+
+    private fun syncFromSupabaseIfNeeded() {
+        val hasLocalName = ProfilePreferences.getFullName(preferences).isNotBlank()
+        val hasLocalEmail = ProfilePreferences.getEmail(preferences).isNotBlank()
+        if (hasLocalName && hasLocalEmail) return
+
+        lifecycleScope.launch {
+            try {
+                val user = SupabaseClient.client.auth.currentSessionOrNull()?.user ?: return@launch
+
+                val rows = SupabaseClient.client
+                    .from("profiles")
+                    .select {
+                        filter {
+                            eq("id", user.id)
+                        }
+                    }
+                    .decodeList<JsonObject>()
+
+                val profile = rows.firstOrNull()
+                val remoteName = profile?.get("nama")?.jsonPrimitive?.contentOrNull
+                    ?.takeIf { it.isNotBlank() }
+                    ?: profile?.get("full_name")?.jsonPrimitive?.contentOrNull
+                        ?.takeIf { it.isNotBlank() }
+                    ?: user.email?.substringBefore("@")
+                    ?: "Pengguna PilahYuk"
+
+                val remoteEmail = profile?.get("email")?.jsonPrimitive?.contentOrNull
+                    ?.takeIf { it.isNotBlank() }
+                    ?: user.email.orEmpty()
+
+                val nameToSave = if (hasLocalName) ProfilePreferences.getFullName(preferences) else remoteName
+                val emailToSave = if (hasLocalEmail) ProfilePreferences.getEmail(preferences) else remoteEmail
+
+                ProfilePreferences.saveProfile(
+                    prefs = preferences,
+                    fullName = nameToSave,
+                    email = emailToSave,
+                    role = ProfilePreferences.getRole(preferences),
+                    avatarName = ProfilePreferences.getAvatarName(preferences)
+                )
+
+                renderProfile()
+            } catch (_: Exception) {
+                // Keep local profile data cleanly if network/Supabase is unavailable
             }
+        }
+    }
 
-        findViewById<TextView>(R.id.settingsTitle).text =
-            if (isIndonesian) "Pengaturan" else "Settings"
+    private fun showAboutBottomSheet() {
+        val dialog = BottomSheetDialog(this)
+        val view = layoutInflater.inflate(R.layout.bottom_sheet_about_pilahyuk, null)
+        dialog.setContentView(view)
+        dialog.setCanceledOnTouchOutside(true)
 
-        findViewById<TextView>(R.id.menuContact).text =
-            if (isIndonesian) "✉️  Hubungi Pengembang"
-            else "✉️  Contact Developer"
+        val bottomSheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+        bottomSheet?.setBackgroundColor(Color.TRANSPARENT)
 
-        findViewById<TextView>(R.id.menuAbout).text =
-            if (isIndonesian) "ℹ️  Tentang PilahYuk"
-            else "ℹ️  About PilahYuk"
+        view.findViewById<ImageButton>(R.id.btnCloseAbout).setOnClickListener {
+            dialog.dismiss()
+        }
 
-        findViewById<TextView>(R.id.menuPrivacy).text =
-            if (isIndonesian) "🔒  Kebijakan Privasi"
-            else "🔒  Privacy Policy"
+        dialog.show()
+    }
+
+    private fun confirmLogout() {
+        AlertDialog.Builder(this)
+            .setTitle("Keluar Akun")
+            .setMessage("Apakah kamu yakin ingin keluar dari akun PilahYuk?")
+            .setNegativeButton("Batal", null)
+            .setPositiveButton("Keluar") { _, _ ->
+                lifecycleScope.launch {
+                    try {
+                        val session = SupabaseClient.client.auth.currentSessionOrNull()
+                        if (session != null) {
+                            SupabaseClient.client.auth.signOut()
+                        }
+                    } catch (e: Exception) {
+                        Toast.makeText(
+                            this@ProfileActivity,
+                            "Sesi lokal ditutup (${e.message ?: "offline"})",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    navigateToAuth(clearTask = true)
+                }
+            }
+            .show()
+    }
+
+    private fun navigateToAuth(clearTask: Boolean = false) {
+        val intent = Intent(this, AuthActivity::class.java)
+        if (clearTask) {
+            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        startActivity(intent)
+        if (clearTask) {
+            finish()
+        }
+    }
+
+    private fun setupBottomNavigation() {
+        BottomNavigationHelper.setup(this, MainTab.PROFILE)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        renderProfile()
+        renderStats()
     }
 }

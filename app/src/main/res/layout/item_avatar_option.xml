@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:gravity="center_horizontal"
+    android:padding="6dp"
+    android:clickable="true"
+    android:focusable="true">
+
+    <FrameLayout
+        android:layout_width="76dp"
+        android:layout_height="76dp">
+
+        <!-- Outer ring / highlight halo -->
+        <FrameLayout
+            android:id="@+id/avatarRingContainer"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_profile_avatar_unselected_ring"
+            android:padding="4dp">
+
+            <ImageView
+                android:id="@+id/ivAvatarOption"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:src="@drawable/avatar_bumi"
+                android:contentDescription="Pilihan avatar" />
+        </FrameLayout>
+
+        <!-- Selected checkmark badge -->
+        <FrameLayout
+            android:id="@+id/avatarCheckBadge"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_gravity="top|end"
+            android:background="@drawable/bg_profile_avatar_check_badge"
+            android:elevation="2dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="11dp"
+                android:layout_height="11dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_profile_check_white"
+                android:contentDescription="@null" />
+        </FrameLayout>
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tvAvatarOptionLabel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="Bumi"
+        android:textColor="#5D6F65"
+        android:textSize="11.5sp"
+        android:textStyle="bold" />
+
+</LinearLayout>
