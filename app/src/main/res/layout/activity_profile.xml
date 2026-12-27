@@ -60,7 +60,6 @@
                         android:alpha="0.22" />
 
                     <LinearLayout
-                        android:id="@+id/profileHeaderContent"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"

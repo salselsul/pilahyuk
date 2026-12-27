@@ -43,7 +43,6 @@ class EducationActivity : AppCompatActivity() {
         tipsRowContainer = findViewById(R.id.tipsRowContainer)
 
         BottomNavigationHelper.setup(this, MainTab.EDUCATION)
-        BottomNavigationHelper.applyStatusBarTopPadding(findViewById(R.id.educationContent))
 
         renderFilterChips()
         renderCategories()

@@ -3,7 +3,7 @@
 
         <!-- Status bar mengikuti tema HP -->
         <item name="android:statusBarColor">?attr/colorSurface</item>
-        <item name="android:windowLightStatusBar">?attr/isLightTheme</item>
+        <item name="android:windowLightStatusBar">false</item>
 
         <!-- Navigation bar mengikuti tema HP -->
         <item name="android:navigationBarColor">?attr/colorSurface</item>

@@ -2,12 +2,9 @@ package com.example.pilahyuk
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.graphics.Bitmap
 import androidx.annotation.DrawableRes
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
-import java.io.FileOutputStream
 
 data class AvatarOption(
     val key: String,
@@ -23,8 +20,7 @@ data class ScanHistoryItem(
     val categoryLabel: String,
     val categoryKey: String,
     val confidencePercent: Int,
-    val imageResName: String,
-    val imagePath: String = ""
+    val imageResName: String
 )
 
 object ProfilePreferences {
@@ -37,6 +33,7 @@ object ProfilePreferences {
     const val KEY_AVATAR_NAME = "profile_avatar"
     const val KEY_IMAGE_URI = "profile_image_uri"
     const val KEY_REMINDER_ENABLED = "notification_reminder_enabled"
+    const val KEY_UNREAD_NOTIF_COUNT = "unread_notification_count"
     const val KEY_SCAN_HISTORY = "scan_history_json"
     const val KEY_HISTORY_INITIALIZED = "scan_history_initialized"
 
@@ -89,6 +86,13 @@ object ProfilePreferences {
         prefs.edit().putBoolean(KEY_REMINDER_ENABLED, enabled).apply()
     }
 
+    fun getUnreadNotifCount(prefs: SharedPreferences): Int =
+        prefs.getInt(KEY_UNREAD_NOTIF_COUNT, 2)
+
+    fun setUnreadNotifCount(prefs: SharedPreferences, count: Int) {
+        prefs.edit().putInt(KEY_UNREAD_NOTIF_COUNT, count).apply()
+    }
+
     fun saveProfile(
         prefs: SharedPreferences,
         fullName: String,
@@ -128,8 +132,7 @@ object ProfilePreferences {
                         categoryLabel = obj.optString("categoryLabel", "Residu"),
                         categoryKey = obj.optString("categoryKey", "residual"),
                         confidencePercent = obj.optInt("confidencePercent", 0),
-                        imageResName = obj.optString("imageResName", "img_residu"),
-                        imagePath = obj.optString("imagePath", "")
+                        imageResName = obj.optString("imageResName", "img_residu")
                     )
                 )
             }
@@ -137,68 +140,6 @@ object ProfilePreferences {
             return emptyList()
         }
         return result
-    }
-
-    fun addScanHistoryItem(prefs: SharedPreferences, item: ScanHistoryItem) {
-        ensureSeededHistory(prefs)
-        val raw = prefs.getString(KEY_SCAN_HISTORY, "[]") ?: "[]"
-        val updated = JSONArray()
-
-        updated.put(
-            JSONObject().apply {
-                put("id", item.id)
-                put("itemName", item.itemName)
-                put("timestamp", item.timestamp)
-                put("categoryCode", item.categoryCode)
-                put("categoryLabel", item.categoryLabel)
-                put("categoryKey", item.categoryKey)
-                put("confidencePercent", item.confidencePercent)
-                put("imageResName", item.imageResName)
-                put("imagePath", item.imagePath)
-            }
-        )
-
-        try {
-            val existing = JSONArray(raw)
-            for (i in 0 until existing.length()) {
-                val obj = existing.optJSONObject(i) ?: continue
-                updated.put(obj)
-            }
-        } catch (_: Exception) {
-            // Keep only the new item if existing JSON was malformed
-        }
-
-        prefs.edit()
-            .putBoolean(KEY_HISTORY_INITIALIZED, true)
-            .putString(KEY_SCAN_HISTORY, updated.toString())
-            .apply()
-    }
-
-    fun saveScanThumbnail(context: Context, id: String, bitmap: Bitmap): String {
-        return try {
-            val dir = File(context.filesDir, "scan_history").apply {
-                if (!exists()) mkdirs()
-            }
-            val file = File(dir, "$id.jpg")
-            val maxDim = 256
-            val scale = minOf(
-                1f,
-                maxDim.toFloat() / maxOf(bitmap.width, bitmap.height).coerceAtLeast(1)
-            )
-            val targetW = (bitmap.width * scale).toInt().coerceAtLeast(1)
-            val targetH = (bitmap.height * scale).toInt().coerceAtLeast(1)
-            val thumbnail = if (scale < 1f) {
-                Bitmap.createScaledBitmap(bitmap, targetW, targetH, true)
-            } else {
-                bitmap
-            }
-            FileOutputStream(file).use { out ->
-                thumbnail.compress(Bitmap.CompressFormat.JPEG, 82, out)
-            }
-            file.absolutePath
-        } catch (_: Exception) {
-            ""
-        }
     }
 
     fun clearScanHistory(prefs: SharedPreferences) {

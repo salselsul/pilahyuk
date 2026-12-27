@@ -280,7 +280,6 @@ class ProfileActivity : AppCompatActivity() {
 
     private fun setupBottomNavigation() {
         BottomNavigationHelper.setup(this, MainTab.PROFILE)
-        BottomNavigationHelper.applyStatusBarTopPadding(findViewById(R.id.profileHeaderContent))
     }
 
     override fun onResume() {

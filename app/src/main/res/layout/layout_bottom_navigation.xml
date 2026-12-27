@@ -10,221 +10,244 @@
     android:clipChildren="false"
     android:clipToPadding="false">
 
-    <LinearLayout
+    <!-- RELATIVE ROW HOLDING TAB COLUMNS & FLOATING SCAN FAB -->
+    <RelativeLayout
         android:id="@+id/bottomNavigationRow"
         android:layout_width="match_parent"
         android:layout_height="68dp"
-        android:orientation="horizontal"
-        android:gravity="bottom"
-        android:paddingStart="4dp"
-        android:paddingEnd="4dp"
-        android:paddingBottom="8dp"
         android:clipChildren="false"
         android:clipToPadding="false">
 
-        <!-- 1. BERANDA -->
+        <!-- HORIZONTAL ROW FOR THE 5 TAB COLUMNS -->
         <LinearLayout
-            android:id="@+id/navHome"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="bottom|center_horizontal"
-            android:background="@drawable/bg_profile_ripple_row"
-            android:clickable="true"
-            android:focusable="true">
-
-            <FrameLayout
-                android:layout_width="42dp"
-                android:layout_height="34dp"
-                android:clipChildren="false">
-
-                <ImageView
-                    android:id="@+id/navHomeIcon"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:layout_gravity="center"
-                    android:src="@drawable/home"
-                    android:scaleType="fitCenter"
-                    android:contentDescription="Beranda" />
-            </FrameLayout>
-
-            <TextView
-                android:id="@+id/navHomeLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Beranda"
-                android:textColor="#94A3B8"
-                android:textSize="10.5sp"
-                android:maxLines="1" />
-        </LinearLayout>
-
-        <!-- 2. PETA -->
-        <LinearLayout
-            android:id="@+id/navMap"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="bottom|center_horizontal"
-            android:background="@drawable/bg_profile_ripple_row"
-            android:clickable="true"
-            android:focusable="true">
-
-            <FrameLayout
-                android:layout_width="42dp"
-                android:layout_height="34dp"
-                android:clipChildren="false">
-
-                <ImageView
-                    android:id="@+id/navMapIcon"
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:layout_gravity="center"
-                    android:src="@drawable/peta"
-                    android:scaleType="fitCenter"
-                    android:contentDescription="Peta" />
-            </FrameLayout>
-
-            <TextView
-                android:id="@+id/navMapLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Peta"
-                android:textColor="#94A3B8"
-                android:textSize="10.5sp"
-                android:maxLines="1" />
-        </LinearLayout>
-
-        <!-- 3. SCAN (CENTER ELEVATED CIRCULAR ACTION BUTTON) -->
-        <FrameLayout
-            android:id="@+id/navScan"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:clickable="true"
-            android:focusable="true"
+            android:orientation="horizontal"
+            android:gravity="bottom"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:paddingBottom="8dp"
             android:clipChildren="false"
             android:clipToPadding="false">
 
-            <FrameLayout
-                android:id="@+id/navScanFab"
-                android:layout_width="60dp"
-                android:layout_height="60dp"
-                android:layout_gravity="top|center_horizontal"
-                android:layout_marginTop="-20dp"
-                android:background="@drawable/bg_nav_scan_fab"
-                android:elevation="12dp"
-                android:translationZ="8dp"
-                android:padding="4dp">
+            <!-- 1. BERANDA -->
+            <LinearLayout
+                android:id="@+id/navHome"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="bottom|center_horizontal"
+                android:background="@drawable/bg_profile_ripple_row"
+                android:clickable="true"
+                android:focusable="true">
 
                 <FrameLayout
-                    android:id="@+id/navScanIconClip"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:clipChildren="true">
+                    android:layout_width="42dp"
+                    android:layout_height="34dp"
+                    android:clipChildren="false">
 
                     <ImageView
-                        android:id="@+id/navScanIcon"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:src="@drawable/scan"
+                        android:id="@+id/navHomeIcon"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/home"
                         android:scaleType="fitCenter"
-                        android:scaleX="1.45"
-                        android:scaleY="1.45"
-                        android:contentDescription="Scan" />
+                        android:contentDescription="Beranda" />
                 </FrameLayout>
-            </FrameLayout>
 
-            <TextView
-                android:id="@+id/navScanLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="bottom|center_horizontal"
-                android:text="Scan"
-                android:textColor="#94A3B8"
-                android:textSize="10.5sp"
-                android:maxLines="1" />
+                <TextView
+                    android:id="@+id/navHomeLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Beranda"
+                    android:textColor="#94A3B8"
+                    android:textSize="10.5sp"
+                    android:maxLines="1" />
+            </LinearLayout>
+
+            <!-- 2. PETA -->
+            <LinearLayout
+                android:id="@+id/navMap"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="bottom|center_horizontal"
+                android:background="@drawable/bg_profile_ripple_row"
+                android:clickable="true"
+                android:focusable="true">
+
+                <FrameLayout
+                    android:layout_width="42dp"
+                    android:layout_height="34dp"
+                    android:clipChildren="false">
+
+                    <ImageView
+                        android:id="@+id/navMapIcon"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/peta"
+                        android:scaleType="fitCenter"
+                        android:contentDescription="Peta" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/navMapLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Peta"
+                    android:textColor="#94A3B8"
+                    android:textSize="10.5sp"
+                    android:maxLines="1" />
+            </LinearLayout>
+
+            <!-- 3. SCAN (CENTER COLUMN PLACEHOLDER) -->
+            <LinearLayout
+                android:id="@+id/navScan"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="bottom|center_horizontal"
+                android:clickable="true"
+                android:focusable="true">
+
+                <!-- Reserved invisible space for the floating center FAB -->
+                <Space
+                    android:layout_width="42dp"
+                    android:layout_height="34dp" />
+
+                <TextView
+                    android:id="@+id/navScanLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Scan"
+                    android:textColor="#94A3B8"
+                    android:textSize="10.5sp"
+                    android:maxLines="1" />
+            </LinearLayout>
+
+            <!-- 4. EDUKASI -->
+            <LinearLayout
+                android:id="@+id/navEducation"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="bottom|center_horizontal"
+                android:background="@drawable/bg_profile_ripple_row"
+                android:clickable="true"
+                android:focusable="true">
+
+                <FrameLayout
+                    android:layout_width="42dp"
+                    android:layout_height="34dp"
+                    android:clipChildren="false">
+
+                    <ImageView
+                        android:id="@+id/navEducationIcon"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/edukasi"
+                        android:scaleType="fitCenter"
+                        android:contentDescription="Edukasi" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/navEducationLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Edukasi"
+                    android:textColor="#94A3B8"
+                    android:textSize="10.5sp"
+                    android:maxLines="1" />
+            </LinearLayout>
+
+            <!-- 5. PROFIL -->
+            <LinearLayout
+                android:id="@+id/navProfile"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="bottom|center_horizontal"
+                android:background="@drawable/bg_profile_ripple_row"
+                android:clickable="true"
+                android:focusable="true">
+
+                <FrameLayout
+                    android:layout_width="42dp"
+                    android:layout_height="34dp"
+                    android:clipChildren="false">
+
+                    <ImageView
+                        android:id="@+id/navProfileIcon"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/profil"
+                        android:scaleType="fitCenter"
+                        android:contentDescription="Profil" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/navProfileLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Profil"
+                    android:textColor="#94A3B8"
+                    android:textSize="10.5sp"
+                    android:maxLines="1" />
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- FLOATING CIRCULAR SCAN BUTTON OVERLAY -->
+        <FrameLayout
+            android:id="@+id/navScanFab"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:layout_centerHorizontal="true"
+            android:layout_marginTop="-20dp"
+            android:background="@drawable/bg_nav_scan_fab"
+            android:elevation="14dp"
+            android:translationZ="10dp"
+            android:padding="4dp">
+
+            <FrameLayout
+                android:id="@+id/navScanIconClip"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipChildren="true">
+
+                <ImageView
+                    android:id="@+id/navScanIcon"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:src="@drawable/scan"
+                    android:scaleType="fitCenter"
+                    android:scaleX="1.45"
+                    android:scaleY="1.45"
+                    android:contentDescription="Scan" />
+            </FrameLayout>
         </FrameLayout>
 
-        <!-- 4. EDUKASI -->
-        <LinearLayout
-            android:id="@+id/navEducation"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="bottom|center_horizontal"
-            android:background="@drawable/bg_profile_ripple_row"
-            android:clickable="true"
-            android:focusable="true">
+    </RelativeLayout>
 
-            <FrameLayout
-                android:layout_width="42dp"
-                android:layout_height="34dp"
-                android:clipChildren="false">
-
-                <ImageView
-                    android:id="@+id/navEducationIcon"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:layout_gravity="center"
-                    android:src="@drawable/edukasi"
-                    android:scaleType="fitCenter"
-                    android:contentDescription="Edukasi" />
-            </FrameLayout>
-
-            <TextView
-                android:id="@+id/navEducationLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Edukasi"
-                android:textColor="#94A3B8"
-                android:textSize="10.5sp"
-                android:maxLines="1" />
-        </LinearLayout>
-
-        <!-- 5. PROFIL -->
-        <LinearLayout
-            android:id="@+id/navProfile"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="bottom|center_horizontal"
-            android:background="@drawable/bg_profile_ripple_row"
-            android:clickable="true"
-            android:focusable="true">
-
-            <FrameLayout
-                android:layout_width="42dp"
-                android:layout_height="34dp"
-                android:clipChildren="false">
-
-                <ImageView
-                    android:id="@+id/navProfileIcon"
-                    android:layout_width="46dp"
-                    android:layout_height="46dp"
-                    android:layout_gravity="center"
-                    android:src="@drawable/profil"
-                    android:scaleType="fitCenter"
-                    android:contentDescription="Profil" />
-            </FrameLayout>
-
-            <TextView
-                android:id="@+id/navProfileLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Profil"
-                android:textColor="#94A3B8"
-                android:textSize="10.5sp"
-                android:maxLines="1" />
-        </LinearLayout>
-
-    </LinearLayout>
+    <!-- SYSTEM NAVIGATION BAR INSET SPACER (EXTENDS WHITE BACKGROUND BELOW BAR) -->
+    <View
+        android:id="@+id/navBarInsetSpacer"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:background="#FFFFFF" />
 
 </LinearLayout>

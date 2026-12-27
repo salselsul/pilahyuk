@@ -1,11 +1,9 @@
 package com.example.pilahyuk
 
 import android.content.Intent
-import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import java.io.File
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -154,28 +152,15 @@ class ScanHistoryActivity : AppCompatActivity() {
                 tvCategoryBadge.text = item.categoryLabel
                 tvCategoryCode.text = item.categoryCode
 
-                val savedBitmap = if (item.imagePath.isNotBlank()) {
-                    val file = File(item.imagePath)
-                    if (file.exists()) BitmapFactory.decodeFile(file.absolutePath) else null
+                val resId = context.resources.getIdentifier(
+                    item.imageResName,
+                    "drawable",
+                    context.packageName
+                )
+                if (resId != 0) {
+                    ivPhoto.setImageResource(resId)
                 } else {
-                    null
-                }
-
-                if (savedBitmap != null) {
-                    ivPhoto.scaleType = ImageView.ScaleType.CENTER_CROP
-                    ivPhoto.setImageBitmap(savedBitmap)
-                } else {
-                    ivPhoto.scaleType = ImageView.ScaleType.FIT_CENTER
-                    val resId = context.resources.getIdentifier(
-                        item.imageResName,
-                        "drawable",
-                        context.packageName
-                    )
-                    if (resId != 0) {
-                        ivPhoto.setImageResource(resId)
-                    } else {
-                        ivPhoto.setImageResource(fallbackDrawable(item.categoryCode))
-                    }
+                    ivPhoto.setImageResource(fallbackDrawable(item.categoryCode))
                 }
 
                 val (bgHex, textHex, borderHex) = categoryColors(item.categoryCode)

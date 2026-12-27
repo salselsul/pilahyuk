@@ -10,20 +10,19 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_above="@id/bottomNavigation"
-        android:clipToPadding="false"
         android:fillViewport="true"
         android:scrollbars="none">
 
         <LinearLayout
-            android:id="@+id/educationContent"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingTop="22dp"
-            android:paddingBottom="40dp">
+            android:paddingBottom="28dp">
 
             <!-- HEADER -->
             <LinearLayout
+                android:id="@+id/topHeader"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
