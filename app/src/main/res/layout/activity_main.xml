@@ -10,6 +10,7 @@
 
     <!-- 1. HEADER (FIXED TOP BAR) -->
     <LinearLayout
+        android:id="@+id/topHeader"
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:background="#FFFFFF"

@@ -4,12 +4,14 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Outline
 import android.graphics.Typeface
+import android.os.Build
 import android.view.View
 import android.view.ViewOutlineProvider
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 
 enum class MainTab {
@@ -32,41 +34,77 @@ object BottomNavigationHelper {
     ) {
         val barContainer = activity.findViewById<View>(R.id.bottomNavigation) ?: return
 
-        // Preserve bottom system navigation bar inset without covering navigation icons
-        ViewCompat.setOnApplyWindowInsetsListener(barContainer) { view, insets ->
-            val navBarBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-            val statusBarTop = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+        val root = activity.findViewById<View>(android.R.id.content) ?: barContainer
+        val topHeader = activity.findViewById<View>(R.id.topHeader)
+            ?: activity.findViewById<View>(R.id.profileHeader)
+            ?: activity.findViewById<View>(R.id.logoPilahYuk)?.parent as? View
+            ?: activity.findViewById<View>(R.id.tvMapTitle)?.parent as? View
+            ?: activity.findViewById<View>(R.id.tvTitle)?.parent as? View
 
-            val spacer = view.findViewById<View>(R.id.navBarInsetSpacer)
+        val headerPadding = topHeader?.let {
+            intArrayOf(it.paddingLeft, it.paddingTop, it.paddingRight, it.paddingBottom)
+        }
+        val headerBaseHeight = topHeader?.layoutParams?.height
+        val barPadding = intArrayOf(
+            barContainer.paddingLeft,
+            barContainer.paddingTop,
+            barContainer.paddingRight,
+            barContainer.paddingBottom
+        )
+        val spacer = barContainer.findViewById<View>(R.id.navBarInsetSpacer)
+        val spacerBaseHeight = spacer?.layoutParams?.height ?: 0
+
+        // Apply system insets from the activity root so every shared screen gets the same
+        // status-bar and navigation-bar behavior without accumulating padding on re-dispatch.
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val statusBarTop = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            val navBarBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+
+            if (topHeader != null && headerPadding != null) {
+                if (headerBaseHeight != null && headerBaseHeight >= 0) {
+                    val params = topHeader.layoutParams
+                    val targetHeight = headerBaseHeight + statusBarTop
+                    if (params.height != targetHeight) {
+                        params.height = targetHeight
+                        topHeader.layoutParams = params
+                    }
+                }
+                topHeader.setPadding(
+                    headerPadding[0],
+                    headerPadding[1] + statusBarTop,
+                    headerPadding[2],
+                    headerPadding[3]
+                )
+            }
+
             if (spacer != null) {
                 val params = spacer.layoutParams
-                if (params.height != navBarBottom) {
-                    params.height = navBarBottom
+                val targetHeight = spacerBaseHeight + navBarBottom
+                if (params.height != targetHeight) {
+                    params.height = targetHeight
                     spacer.layoutParams = params
                 }
             } else {
-                view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, navBarBottom)
-            }
-
-            val topHeader = activity.findViewById<View>(R.id.logoPilahYuk)?.parent as? View
-                ?: activity.findViewById<View>(R.id.tvMapTitle)?.parent as? View
-                ?: activity.findViewById<View>(R.id.tvTitle)?.parent as? View
-                ?: activity.findViewById<View>(R.id.profileHeader)
-
-            if (topHeader != null && statusBarTop > 0) {
-                val initialPadding = topHeader.getTag(R.id.logoPilahYuk) as? Int ?: topHeader.paddingTop
-                topHeader.setTag(R.id.logoPilahYuk, initialPadding)
-                topHeader.setPadding(
-                    topHeader.paddingLeft,
-                    initialPadding + statusBarTop,
-                    topHeader.paddingRight,
-                    topHeader.paddingBottom
+                barContainer.setPadding(
+                    barPadding[0],
+                    barPadding[1],
+                    barPadding[2],
+                    barPadding[3] + navBarBottom
                 )
             }
 
             insets
         }
-        ViewCompat.requestApplyInsets(barContainer)
+
+        val insetsController = WindowCompat.getInsetsController(activity.window, root)
+        // Keep the status bar appearance identical across all shared tabs.
+        insetsController.isAppearanceLightStatusBars = false
+        insetsController.isAppearanceLightNavigationBars = true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            activity.window.isNavigationBarContrastEnforced = false
+        }
+
+        ViewCompat.requestApplyInsets(root)
 
         // Ensure the raised center Scan icon stays cleanly clipped inside its circular border
         val scanIconClip = activity.findViewById<View>(R.id.navScanIconClip)
