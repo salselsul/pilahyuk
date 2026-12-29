@@ -27,6 +27,22 @@ object BottomNavigationHelper {
     private val ACTIVE_COLOR = Color.parseColor("#1F6F54")
     private val INACTIVE_COLOR = Color.parseColor("#94A3B8")
 
+    fun applyStatusBarTopPadding(targetView: View) {
+        val initialLeft = targetView.paddingLeft
+        val initialTop = targetView.paddingTop
+        val initialRight = targetView.paddingRight
+        val initialBottom = targetView.paddingBottom
+
+        ViewCompat.setOnApplyWindowInsetsListener(targetView) { view, insets ->
+            val topInset = insets.getInsets(
+                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()
+            ).top
+            view.setPadding(initialLeft, initialTop + topInset, initialRight, initialBottom)
+            insets
+        }
+        ViewCompat.requestApplyInsets(targetView)
+    }
+
     fun setup(
         activity: AppCompatActivity,
         activeTab: MainTab,
@@ -57,7 +73,9 @@ object BottomNavigationHelper {
         // Apply system insets from the activity root so every shared screen gets the same
         // status-bar and navigation-bar behavior without accumulating padding on re-dispatch.
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
-            val statusBarTop = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            val statusBarTop = insets.getInsets(
+                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()
+            ).top
             val navBarBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
 
             if (topHeader != null && headerPadding != null) {
@@ -104,7 +122,18 @@ object BottomNavigationHelper {
             activity.window.isNavigationBarContrastEnforced = false
         }
 
-        ViewCompat.requestApplyInsets(root)
+        if (root.isAttachedToWindow) {
+            ViewCompat.requestApplyInsets(root)
+        } else {
+            root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {
+                    v.removeOnAttachStateChangeListener(this)
+                    ViewCompat.requestApplyInsets(v)
+                }
+
+                override fun onViewDetachedFromWindow(v: View) = Unit
+            })
+        }
 
         // Ensure the raised center Scan icon stays cleanly clipped inside its circular border
         val scanIconClip = activity.findViewById<View>(R.id.navScanIconClip)

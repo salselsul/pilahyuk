@@ -35,7 +35,7 @@ class ProfileActivity : AppCompatActivity() {
     private lateinit var profileRoleBadge: TextView
 
     private lateinit var tvStatScanCount: TextView
-    private lateinit var tvStatBankCount: TextView
+    private lateinit var tvStatCategoryCount: TextView
     private lateinit var tvHistorySubtitle: TextView
     private lateinit var tvReminderStatus: TextView
     private lateinit var switchReminder: SwitchMaterial
@@ -70,7 +70,7 @@ class ProfileActivity : AppCompatActivity() {
         profileRoleBadge = findViewById(R.id.profileRoleBadge)
 
         tvStatScanCount = findViewById(R.id.tvStatScanCount)
-        tvStatBankCount = findViewById(R.id.tvStatBankCount)
+        tvStatCategoryCount = findViewById(R.id.tvStatCategoryCount)
         tvHistorySubtitle = findViewById(R.id.tvHistorySubtitle)
         tvReminderStatus = findViewById(R.id.tvReminderStatus)
         switchReminder = findViewById(R.id.switchReminder)
@@ -101,9 +101,7 @@ class ProfileActivity : AppCompatActivity() {
         findViewById<View>(R.id.menuScanHistory).setOnClickListener(openHistory)
         findViewById<View>(R.id.statScanHistory).setOnClickListener(openHistory)
 
-        findViewById<View>(R.id.statBankSampah).setOnClickListener {
-            startActivity(Intent(this, BankMapActivity::class.java))
-        }
+        findViewById<View>(R.id.statCategoryDipilah).setOnClickListener(openHistory)
 
         findViewById<View>(R.id.menuAbout).setOnClickListener {
             showAboutBottomSheet()
@@ -168,9 +166,23 @@ class ProfileActivity : AppCompatActivity() {
     }
 
     private fun renderStats() {
-        val historyCount = ProfilePreferences.getScanHistory(preferences).size
+        val historyItems = ProfilePreferences.getScanHistory(preferences)
+        val historyCount = historyItems.size
         tvStatScanCount.text = historyCount.toString()
-        tvStatBankCount.text = ProfilePreferences.DEFAULT_BANK_SAMPAH_COUNT.toString()
+
+        val distinctCategories = historyItems.mapNotNull { item ->
+            when {
+                item.categoryCode == "KTG-01" || item.categoryLabel.equals("Organik", ignoreCase = true) || item.categoryKey == "organic" -> "KTG-01"
+                item.categoryCode == "KTG-02" || item.categoryLabel.equals("Anorganik", ignoreCase = true) || item.categoryKey == "plastic" -> "KTG-02"
+                item.categoryCode == "KTG-03" || item.categoryLabel.equals("B3", ignoreCase = true) -> "KTG-03"
+                item.categoryCode == "KTG-04" || item.categoryLabel.equals("Residu", ignoreCase = true) || item.categoryKey == "residual" -> "KTG-04"
+                item.categoryCode.isNotBlank() -> item.categoryCode
+                else -> null
+            }
+        }.distinct().filter { it in listOf("KTG-01", "KTG-02", "KTG-03", "KTG-04") }.size
+
+        tvStatCategoryCount.text = "$distinctCategories/4"
+
         tvHistorySubtitle.text = if (historyCount == 0) {
             "Belum ada riwayat scan"
         } else {

@@ -118,6 +118,7 @@ class MainActivity : AppCompatActivity() {
 
         bindViews()
         makeProfileCircular()
+        clipRounded(findViewById(R.id.scanIllustration), 16f)
         setupListeners()
         setupSearch()
         renderUserProfile()
@@ -185,16 +186,30 @@ class MainActivity : AppCompatActivity() {
             openCategoryByCode("KTG-04")
         }
 
+        // Bank Sampah & TPS Peta tab navigation shortcuts
+        val openMapTab = View.OnClickListener {
+            navigateToMapTab()
+        }
+        findViewById<View>(R.id.bankTitle).setOnClickListener(openMapTab)
+        findViewById<View>(R.id.btnSeeAllFacilities).setOnClickListener(openMapTab)
+        findViewById<View>(R.id.cardFacility1).setOnClickListener(openMapTab)
+        findViewById<View>(R.id.cardFacility2).setOnClickListener(openMapTab)
+
         // "Lihat semua" links
         findViewById<View>(R.id.btnSeeAllCategories).setOnClickListener {
             startActivity(Intent(this, EducationActivity::class.java))
         }
-        findViewById<View>(R.id.btnSeeAllFacilities).setOnClickListener {
-            startActivity(Intent(this, BankMapActivity::class.java))
-        }
         findViewById<View>(R.id.btnSeeAllArticles).setOnClickListener {
             startActivity(Intent(this, EducationActivity::class.java))
         }
+    }
+
+    private fun navigateToMapTab() {
+        val intent = Intent(this, BankMapActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        startActivity(intent)
+        overridePendingTransition(0, 0)
     }
 
     private fun setupSearch() {
@@ -256,7 +271,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             val scanBtn = Button(this).apply {
-                text = "📷 Scan Sampah"
+                text = "Scan Sampah"
                 textSize = 12f
                 isAllCaps = false
                 setTextColor(Color.WHITE)
@@ -466,19 +481,28 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderNearbyFacilities() {
         val userLocation = getUserLocationOrNull()
-        var facilities = BankSampahRepository.defaultFacilities
+        val facilities = BankSampahRepository.getFacilities(userLocation)
 
-        if (userLocation != null) {
-            facilities = facilities.sortedBy {
-                BankSampahRepository.calculateDistanceKm(
-                    userLocation.latitude, userLocation.longitude,
-                    it.latitude, it.longitude
-                )
-            }
+        val tvF1Name = findViewById<TextView>(R.id.tvFacility1Name)
+        val tvF1Sub = findViewById<TextView>(R.id.tvFacility1Subtitle)
+        val tvF1Dist = findViewById<TextView>(R.id.tvFacility1Distance)
+
+        val tvF2Name = findViewById<TextView>(R.id.tvFacility2Name)
+        val tvF2Sub = findViewById<TextView>(R.id.tvFacility2Subtitle)
+        val tvF2Dist = findViewById<TextView>(R.id.tvFacility2Distance)
+        val cardF2 = findViewById<View>(R.id.cardFacility2)
+
+        if (facilities.isEmpty()) {
+            tvF1Name.text = "Cari titik terdekat di sekitarmu"
+            tvF1Sub.text = "Buka Peta untuk mencari lokasi Bank Sampah & TPS"
+            tvF1Dist.text = "Lihat Peta"
+            cardF2.visibility = View.GONE
+            return
         }
 
-        val f1 = facilities.getOrNull(0) ?: BankSampahRepository.defaultFacilities[0]
-        val f2 = facilities.getOrNull(1) ?: BankSampahRepository.defaultFacilities[1]
+        cardF2.visibility = View.VISIBLE
+        val f1 = facilities.getOrNull(0) ?: facilities[0]
+        val f2 = facilities.getOrNull(1) ?: facilities.getOrNull(0) ?: f1
 
         val dist1 = if (userLocation != null) {
             BankSampahRepository.calculateDistanceKm(
@@ -494,31 +518,15 @@ class MainActivity : AppCompatActivity() {
             )
         } else null
 
-        val tvF1Name = findViewById<TextView>(R.id.tvFacility1Name)
-        val tvF1Sub = findViewById<TextView>(R.id.tvFacility1Subtitle)
-        val tvF1Dist = findViewById<TextView>(R.id.tvFacility1Distance)
-        val cardF1 = findViewById<View>(R.id.cardFacility1)
-
         tvF1Name.text = f1.name
-        tvF1Sub.text = "${f1.address.substringBefore(",")} • ${f1.operatingHours}"
-        tvF1Dist.text = if (dist1 != null) String.format(Locale.getDefault(), "⌖ %.1f km", dist1) else "🟢 Bank Sampah"
-
-        cardF1.setOnClickListener {
-            showLocationBottomSheet(f1, dist1)
-        }
-
-        val tvF2Name = findViewById<TextView>(R.id.tvFacility2Name)
-        val tvF2Sub = findViewById<TextView>(R.id.tvFacility2Subtitle)
-        val tvF2Dist = findViewById<TextView>(R.id.tvFacility2Distance)
-        val cardF2 = findViewById<View>(R.id.cardFacility2)
+        val f1Hours = f1.operatingHours.ifBlank { "Jam operasional belum tersedia" }
+        tvF1Sub.text = "${f1.address.substringBefore(",")} • $f1Hours"
+        tvF1Dist.text = if (dist1 != null) String.format(Locale.getDefault(), "%.1f km", dist1) else f1.category
 
         tvF2Name.text = f2.name
-        tvF2Sub.text = "${f2.address.substringBefore(",")} • ${f2.operatingHours}"
-        tvF2Dist.text = if (dist2 != null) String.format(Locale.getDefault(), "⌖ %.1f km", dist2) else "🟢 Bank Sampah"
-
-        cardF2.setOnClickListener {
-            showLocationBottomSheet(f2, dist2)
-        }
+        val f2Hours = f2.operatingHours.ifBlank { "Jam operasional belum tersedia" }
+        tvF2Sub.text = "${f2.address.substringBefore(",")} • $f2Hours"
+        tvF2Dist.text = if (dist2 != null) String.format(Locale.getDefault(), "%.1f km", dist2) else f2.category
     }
 
     private fun getUserLocationOrNull(): Location? {
@@ -542,43 +550,6 @@ class MainActivity : AppCompatActivity() {
             } catch (_: Exception) {}
         }
         return bestLocation
-    }
-
-    private fun showLocationBottomSheet(facility: BankFacility, distanceKm: Float?) {
-        val dialog = BottomSheetDialog(this)
-        val view = layoutInflater.inflate(R.layout.bottom_sheet_location_detail, null)
-        dialog.setContentView(view)
-        dialog.setCanceledOnTouchOutside(true)
-        prepareSheetContainer(dialog)
-
-        view.findViewById<ImageButton>(R.id.btnCloseLocationSheet).setOnClickListener {
-            dialog.dismiss()
-        }
-
-        view.findViewById<TextView>(R.id.tvSheetLocationCategory).text = "🟢 ${facility.category}"
-        view.findViewById<TextView>(R.id.tvSheetLocationName).text = facility.name
-        view.findViewById<TextView>(R.id.tvSheetLocationDistance).text = BankSampahRepository.formatDistance(distanceKm)
-        view.findViewById<TextView>(R.id.tvSheetLocationAddress).text = facility.address
-        view.findViewById<TextView>(R.id.tvSheetLocationHours).text = "${facility.operatingHours} • Telp: ${facility.contact}"
-
-        view.findViewById<Button>(R.id.btnCopyAddress).setOnClickListener {
-            val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-            val clip = ClipData.newPlainText("Alamat Bank Sampah", facility.address)
-            clipboard.setPrimaryClip(clip)
-            Toast.makeText(this, "Alamat tersalin ke papan klip", Toast.LENGTH_SHORT).show()
-        }
-
-        view.findViewById<Button>(R.id.btnOpenMaps).setOnClickListener {
-            val destination = "${facility.latitude},${facility.longitude}"
-            val uri = Uri.parse("https://www.google.com/maps/dir/?api=1&destination=${Uri.encode(destination)}&travelmode=driving")
-            try {
-                startActivity(Intent(Intent.ACTION_VIEW, uri))
-            } catch (_: Exception) {
-                Toast.makeText(this, "Tidak dapat membuka Google Maps.", Toast.LENGTH_SHORT).show()
-            }
-        }
-
-        dialog.show()
     }
 
     private fun renderArticlesPreview() {

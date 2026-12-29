@@ -241,7 +241,7 @@
                         android:background="#E4ECE7" />
 
                     <LinearLayout
-                        android:id="@+id/statBankSampah"
+                        android:id="@+id/statCategoryDipilah"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -252,10 +252,10 @@
                         android:focusable="true">
 
                         <TextView
-                            android:id="@+id/tvStatBankCount"
+                            android:id="@+id/tvStatCategoryCount"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="5"
+                            android:text="0/4"
                             android:textColor="#1F6F54"
                             android:textSize="22sp"
                             android:textStyle="bold" />
@@ -264,7 +264,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Titik Bank Sampah"
+                            android:text="Kategori Dipilah"
                             android:textColor="#5D6F65"
                             android:textSize="12sp"
                             android:textStyle="bold" />

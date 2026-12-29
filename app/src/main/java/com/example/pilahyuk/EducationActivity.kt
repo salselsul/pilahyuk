@@ -17,6 +17,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 
@@ -43,6 +46,7 @@ class EducationActivity : AppCompatActivity() {
         tipsRowContainer = findViewById(R.id.tipsRowContainer)
 
         BottomNavigationHelper.setup(this, MainTab.EDUCATION)
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = true
 
         renderFilterChips()
         renderCategories()
@@ -256,7 +260,7 @@ class EducationActivity : AppCompatActivity() {
         val view = layoutInflater.inflate(R.layout.bottom_sheet_edu_category, null)
         dialog.setContentView(view)
         dialog.setCanceledOnTouchOutside(true)
-        prepareSheetContainer(dialog)
+        prepareSheetContainer(dialog, view.findViewById(R.id.sheetCategoryScrollContent))
 
         val density = resources.displayMetrics.density
         val inflater = LayoutInflater.from(this)
@@ -324,7 +328,7 @@ class EducationActivity : AppCompatActivity() {
         val view = layoutInflater.inflate(R.layout.bottom_sheet_edu_article, null)
         dialog.setContentView(view)
         dialog.setCanceledOnTouchOutside(true)
-        prepareSheetContainer(dialog)
+        prepareSheetContainer(dialog, view.findViewById(R.id.sheetArticleScrollContent))
 
         val density = resources.displayMetrics.density
 
@@ -382,13 +386,27 @@ class EducationActivity : AppCompatActivity() {
         }
     }
 
-    private fun prepareSheetContainer(dialog: BottomSheetDialog) {
+    private fun prepareSheetContainer(dialog: BottomSheetDialog, scrollContent: View? = null) {
         val sheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
         sheet?.setBackgroundColor(Color.TRANSPARENT)
         if (sheet != null) {
             val behavior = BottomSheetBehavior.from(sheet)
             behavior.skipCollapsed = true
+            behavior.isFitToContents = true
             behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        }
+
+        if (scrollContent != null) {
+            val baseLeft = scrollContent.paddingLeft
+            val baseTop = scrollContent.paddingTop
+            val baseRight = scrollContent.paddingRight
+            val baseBottom = scrollContent.paddingBottom
+            ViewCompat.setOnApplyWindowInsetsListener(scrollContent) { v, insets ->
+                val navBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+                v.setPadding(baseLeft, baseTop, baseRight, baseBottom + navBottom)
+                insets
+            }
+            ViewCompat.requestApplyInsets(scrollContent)
         }
     }
 

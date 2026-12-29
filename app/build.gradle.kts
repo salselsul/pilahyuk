@@ -43,6 +43,9 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.material)
 
+    // Play Services Location
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+
     implementation("io.github.jan-tennert.supabase:postgrest-kt")
 
     // TensorFlow Lite

@@ -1,76 +1,87 @@
 package com.example.pilahyuk
 
 import android.Manifest
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.graphics.Outline
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.location.Geocoder
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Looper
+import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
-import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
-import android.widget.FrameLayout
-import android.widget.ImageButton
-import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.bottomsheet.BottomSheetDialog
+import androidx.lifecycle.lifecycleScope
+import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.LocationServices
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.util.Locale
-import java.util.concurrent.Executors
 
 class BankMapActivity : AppCompatActivity() {
 
+    private enum class FetchState {
+        LOADING,
+        SUCCESS,
+        EMPTY,
+        ERROR
+    }
+
+    private lateinit var fusedLocationClient: FusedLocationProviderClient
     private lateinit var locationManager: LocationManager
     private lateinit var tvGpsStatus: TextView
+    private lateinit var tvLocationPrompt: TextView
     private lateinit var searchInput: EditText
     private lateinit var listLayout: LinearLayout
-    private lateinit var rowFilterStatus: LinearLayout
     private lateinit var rowFilterType: LinearLayout
-
-    private val executor = Executors.newSingleThreadExecutor()
 
     private var currentLocation: Location? = null
     private var locationListener: LocationListener? = null
+    private var isUsingFallback = true
+    private var isFetching = false
+    private var currentFetchState: FetchState = FetchState.LOADING
 
     private var allFacilities = mutableListOf<BankFacility>()
     private var selectedFacilityId: String? = null
 
-    private var activeStatusFilter: String = "ALL" // "ALL", "OPEN", "NEAR"
-    private var activeTypeFilter: String = "ALL"   // "ALL", "Bank Sampah", "TPS", "Rumah Maggot", "Daur Ulang"
+    // Strictly 4 filter chips: "Semua", "TPS", "Bank Sampah", "Rumah Maggot"
+    private var activeTypeFilter: String = "ALL"
 
     private val permissionLauncher =
         registerForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions()
         ) {
             if (hasLocationPermission()) {
+                tvLocationPrompt.visibility = View.GONE
                 getUserLocation()
             } else {
-                tvGpsStatus.text = "📍 GPS Off"
-                tvGpsStatus.setTextColor(Color.parseColor("#94A3B8"))
-                loadFallbackFacilities()
+                showFallbackWithPrompt("Aktifkan lokasi untuk melihat titik terdekat")
             }
         }
 
@@ -78,16 +89,21 @@ class BankMapActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_bank_map)
 
+        fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
         locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
 
         bindViews()
-        setupFilterChips()
+        renderTypeFilterChips()
         setupSearch()
-        loadFallbackFacilities()
+
+        tvGpsStatus.setOnClickListener { requestLocationOrOpenSettings() }
+        tvLocationPrompt.setOnClickListener { requestLocationOrOpenSettings() }
 
         if (hasLocationPermission()) {
+            tvLocationPrompt.visibility = View.GONE
             getUserLocation()
         } else {
+            showFallbackWithPrompt("Aktifkan lokasi untuk melihat titik terdekat")
             permissionLauncher.launch(
                 arrayOf(
                     Manifest.permission.ACCESS_FINE_LOCATION,
@@ -99,87 +115,64 @@ class BankMapActivity : AppCompatActivity() {
         BottomNavigationHelper.setup(this, MainTab.MAP)
     }
 
-    private fun bindViews() {
-        tvGpsStatus = findViewById(R.id.tvGpsStatus)
-        searchInput = findViewById(R.id.searchInput)
-        listLayout = findViewById(R.id.listLayout)
-        rowFilterStatus = findViewById(R.id.rowFilterStatus)
-        rowFilterType = findViewById(R.id.rowFilterType)
-    }
-
-    private fun setupFilterChips() {
-        renderFilterRow1()
-        renderFilterRow2()
-    }
-
-    private fun renderFilterRow1() {
-        rowFilterStatus.removeAllViews()
-        val density = resources.displayMetrics.density
-        val statusFilters = listOf(
-            "Semua" to "ALL",
-            "Buka" to "OPEN",
-            "Terdekat" to "NEAR"
-        )
-
-        statusFilters.forEach { (label, code) ->
-            val isSelected = code == activeStatusFilter
-            val chip = TextView(this).apply {
-                text = label
-                textSize = 12f
-                setTypeface(null, if (isSelected) Typeface.BOLD else Typeface.NORMAL)
-                setTextColor(
-                    if (isSelected) Color.WHITE
-                    else Color.parseColor("#475569")
-                )
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadius = 999 * density
-                    if (isSelected) {
-                        setColor(Color.parseColor("#1F6F54"))
-                    } else {
-                        setColor(Color.parseColor("#F1F5F9"))
-                        setStroke((1 * density).toInt(), Color.parseColor("#E2E8F0"))
-                    }
-                }
-                setPadding((14 * density).toInt(), (6 * density).toInt(), (14 * density).toInt(), (6 * density).toInt())
-                isClickable = true
-                isFocusable = true
-
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    marginEnd = (8 * density).toInt()
-                }
-
-                setOnClickListener {
-                    if (activeStatusFilter != code) {
-                        activeStatusFilter = code
-                        renderFilterRow1()
-                        applyFiltersAndRender()
-                    }
-                }
-            }
-            rowFilterStatus.addView(chip)
+    override fun onResume() {
+        super.onResume()
+        if (hasLocationPermission() && isUsingFallback && !isFetching) {
+            tvLocationPrompt.visibility = View.GONE
+            getUserLocation()
         }
     }
 
-    private fun renderFilterRow2() {
+    private fun bindViews() {
+        tvGpsStatus = findViewById(R.id.tvGpsStatus)
+        tvLocationPrompt = findViewById(R.id.tvLocationPrompt)
+        searchInput = findViewById(R.id.searchInput)
+        listLayout = findViewById(R.id.listLayout)
+        rowFilterType = findViewById(R.id.rowFilterType)
+    }
+
+    private fun requestLocationOrOpenSettings() {
+        if (hasLocationPermission()) {
+            getUserLocation()
+            return
+        }
+        val showFineRationale =
+            ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.ACCESS_FINE_LOCATION)
+        val showCoarseRationale =
+            ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.ACCESS_COARSE_LOCATION)
+
+        if (!showFineRationale && !showCoarseRationale && !isUsingFallback) {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", packageName, null)
+            }
+            startActivity(intent)
+        } else {
+            permissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
+
+    private fun renderTypeFilterChips() {
         rowFilterType.removeAllViews()
         val density = resources.displayMetrics.density
+
+        // Strictly ONLY 4 filter chips
         val typeFilters = listOf(
-            "Semua Jenis" to "ALL",
-            "● Bank Sampah" to "Bank Sampah",
-            "● TPS" to "TPS",
-            "● Rumah Maggot" to "Rumah Maggot",
-            "● Daur Ulang" to "Daur Ulang"
+            "Semua" to "ALL",
+            "TPS" to "TPS",
+            "Bank Sampah" to "Bank Sampah",
+            "Rumah Maggot" to "Rumah Maggot"
         )
 
         typeFilters.forEach { (label, type) ->
             val isSelected = type == activeTypeFilter
             val chip = TextView(this).apply {
                 text = label
-                textSize = 12f
+                textSize = 12.5f
                 setTypeface(null, if (isSelected) Typeface.BOLD else Typeface.NORMAL)
                 setTextColor(
                     if (isSelected) Color.WHITE
@@ -195,7 +188,12 @@ class BankMapActivity : AppCompatActivity() {
                         setStroke((1 * density).toInt(), Color.parseColor("#CBD5E1"))
                     }
                 }
-                setPadding((12 * density).toInt(), (6 * density).toInt(), (12 * density).toInt(), (6 * density).toInt())
+                setPadding(
+                    (14 * density).toInt(),
+                    (7 * density).toInt(),
+                    (14 * density).toInt(),
+                    (7 * density).toInt()
+                )
                 isClickable = true
                 isFocusable = true
 
@@ -209,7 +207,7 @@ class BankMapActivity : AppCompatActivity() {
                 setOnClickListener {
                     if (activeTypeFilter != type) {
                         activeTypeFilter = type
-                        renderFilterRow2()
+                        renderTypeFilterChips()
                         applyFiltersAndRender()
                     }
                 }
@@ -238,230 +236,568 @@ class BankMapActivity : AppCompatActivity() {
     }
 
     private fun hasLocationPermission(): Boolean {
-        val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val fine = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
         return fine || coarse
     }
 
-    private fun loadFallbackFacilities() {
+    private fun showFallbackWithPrompt(promptText: String) {
+        isUsingFallback = true
+        tvGpsStatus.text = "GPS Off"
+        tvGpsStatus.setTextColor(Color.parseColor("#64748B"))
+        tvLocationPrompt.text = promptText
+        tvLocationPrompt.visibility = View.VISIBLE
+
         val loc = currentLocation
-        if (loc != null) {
-            allFacilities = BankSampahRepository.defaultFacilities.sortedBy { fac ->
-                BankSampahRepository.calculateDistanceKm(loc.latitude, loc.longitude, fac.latitude, fac.longitude)
+        allFacilities = if (loc != null) {
+            BankSampahRepository.defaultFacilities.sortedBy { fac ->
+                BankSampahRepository.calculateDistanceKm(
+                    loc.latitude, loc.longitude, fac.latitude, fac.longitude
+                )
             }.toMutableList()
         } else {
-            allFacilities = BankSampahRepository.defaultFacilities.toMutableList()
+            BankSampahRepository.defaultFacilities.toMutableList()
         }
+        BankSampahRepository.cachedFacilities = allFacilities
+        currentFetchState = FetchState.SUCCESS
         applyFiltersAndRender()
     }
 
     @Suppress("MissingPermission")
     private fun getUserLocation() {
-        if (!hasLocationPermission()) return
+        if (!hasLocationPermission()) {
+            showFallbackWithPrompt("Aktifkan lokasi untuk melihat titik terdekat")
+            return
+        }
+
+        renderLoadingState()
 
         try {
-            tvGpsStatus.text = "📍 GPS..."
-            val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            tvGpsStatus.text = "Mencari GPS..."
+            tvGpsStatus.setTextColor(Color.parseColor("#1F6F54"))
+
+            fusedLocationClient.lastLocation
+                .addOnSuccessListener { location ->
+                    if (location != null) {
+                        currentLocation = location
+                        tvGpsStatus.text = "GPS Aktif"
+                        tvGpsStatus.setTextColor(Color.parseColor("#1E7E53"))
+                        tvLocationPrompt.visibility = View.GONE
+                        fetchOverpassData(location.latitude, location.longitude)
+                    } else {
+                        requestFallbackLocationUpdates()
+                    }
+                }
+                .addOnFailureListener {
+                    requestFallbackLocationUpdates()
+                }
+        } catch (_: Exception) {
+            requestFallbackLocationUpdates()
+        }
+    }
+
+    @Suppress("MissingPermission")
+    private fun requestFallbackLocationUpdates() {
+        try {
+            val providers = listOf(
+                LocationManager.GPS_PROVIDER,
+                LocationManager.NETWORK_PROVIDER,
+                LocationManager.PASSIVE_PROVIDER
+            )
             var bestLocation: Location? = null
+            var anyEnabled = false
 
             for (provider in providers) {
                 try {
                     if (locationManager.isProviderEnabled(provider)) {
-                        val location = locationManager.getLastKnownLocation(provider)
-                        if (location != null && (bestLocation == null || location.accuracy < bestLocation.accuracy)) {
-                            bestLocation = location
+                        if (provider != LocationManager.PASSIVE_PROVIDER) anyEnabled = true
+                        val loc = locationManager.getLastKnownLocation(provider)
+                        if (loc != null && (bestLocation == null || loc.accuracy < bestLocation.accuracy)) {
+                            bestLocation = loc
                         }
                     }
-                } catch (_: Exception) {}
+                } catch (_: Exception) {
+                }
             }
 
             if (bestLocation != null) {
                 currentLocation = bestLocation
-                tvGpsStatus.text = "📍 GPS Aktif"
+                tvGpsStatus.text = "GPS Aktif"
+                tvGpsStatus.setTextColor(Color.parseColor("#1E7E53"))
+                tvLocationPrompt.visibility = View.GONE
                 fetchOverpassData(bestLocation.latitude, bestLocation.longitude)
                 return
+            }
+
+            if (!anyEnabled) {
+                showFallbackWithPrompt("Aktifkan lokasi untuk melihat titik terdekat")
+                return
+            }
+
+            locationListener?.let {
+                try {
+                    locationManager.removeUpdates(it)
+                } catch (_: Exception) {
+                }
             }
 
             val listener = object : LocationListener {
                 override fun onLocationChanged(location: Location) {
                     try {
                         locationManager.removeUpdates(this)
-                    } catch (_: Exception) {}
+                    } catch (_: Exception) {
+                    }
                     locationListener = null
                     currentLocation = location
-                    tvGpsStatus.text = "📍 GPS Aktif"
+                    tvGpsStatus.text = "GPS Aktif"
+                    tvGpsStatus.setTextColor(Color.parseColor("#1E7E53"))
+                    tvLocationPrompt.visibility = View.GONE
                     fetchOverpassData(location.latitude, location.longitude)
                 }
             }
-
             locationListener = listener
-            for (provider in providers) {
+
+            listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).forEach { provider ->
                 try {
                     if (locationManager.isProviderEnabled(provider)) {
                         locationManager.requestLocationUpdates(
-                            provider, 3000L, 0f, listener, android.os.Looper.getMainLooper()
+                            provider, 3000L, 0f, listener, Looper.getMainLooper()
                         )
                     }
-                } catch (_: Exception) {}
+                } catch (_: Exception) {
+                }
             }
-
         } catch (_: Exception) {
-            tvGpsStatus.text = "📍 GPS Off"
-            loadFallbackFacilities()
+            showFallbackWithPrompt("Aktifkan lokasi untuk melihat titik terdekat")
         }
     }
 
     private fun fetchOverpassData(lat: Double, lon: Double) {
-        executor.execute {
-            try {
-                val endpoints = listOf(
-                    "https://overpass.kumi.systems/api/interpreter",
-                    "https://lz4.overpass-api.de/api/interpreter",
-                    "https://overpass-api.de/api/interpreter"
-                )
+        if (isFetching) return
+        isFetching = true
+        renderLoadingState()
 
-                val radius = 10000
-                val query = """
-                    [out:json][timeout:25];
-                    (
-                      nwr(around:$radius,$lat,$lon)["amenity"~"^(recycling|waste_disposal|waste_transfer_station|waste_basket)$"];
-                      nwr(around:$radius,$lat,$lon)["recycling_type"="centre"];
-                      nwr(around:$radius,$lat,$lon)["landuse"="landfill"];
-                      nwr(around:$radius,$lat,$lon)["shop"="waste"];
-                      nwr(around:$radius,$lat,$lon)["name"~"bank sampah|tps|maggot|rumah maggot|daur ulang|recycling|tempat sampah|waste management|pembuangan sampah|pengepul|lapak",i];
-                    );
-                    out center tags;
-                """.trimIndent()
+        lifecycleScope.launch {
+            val (fetched, errorOccurred) = withContext(Dispatchers.IO) {
+                queryStrictOverpassFacilitiesWithRetry(lat, lon)
+            }
+            isFetching = false
 
-                var response: String? = null
-                for (endpoint in endpoints) {
-                    var connection: HttpURLConnection? = null
-                    try {
-                        connection = URL(endpoint).openConnection() as HttpURLConnection
-                        connection.requestMethod = "POST"
-                        connection.connectTimeout = 15000
-                        connection.readTimeout = 25000
-                        connection.doOutput = true
-                        connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
-                        connection.setRequestProperty("User-Agent", "PilahYukApp/1.0")
-
-                        val body = "data=" + URLEncoder.encode(query, "UTF-8")
-                        connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-
-                        if (connection.responseCode in 200..299) {
-                            response = connection.inputStream.bufferedReader().use { it.readText() }
-                            break
-                        }
-                    } catch (_: Exception) {
-                    } finally {
-                        connection?.disconnect()
-                    }
-                }
-
-                if (response != null) {
-                    val elements = JSONObject(response).getJSONArray("elements")
-                    val fetchedList = mutableListOf<BankFacility>()
-
-                    for (i in 0 until elements.length()) {
-                        val item = elements.getJSONObject(i)
-                        val tags = item.optJSONObject("tags") ?: JSONObject()
-                        val center = item.optJSONObject("center")
-
-                        val itemLat = if (item.has("lat")) item.optDouble("lat") else center?.optDouble("lat") ?: Double.NaN
-                        val itemLon = if (item.has("lon")) item.optDouble("lon") else center?.optDouble("lon") ?: Double.NaN
-
-                        if (!itemLat.isFinite() || !itemLon.isFinite()) continue
-
-                        val name = tags.optString("name")
-                            .takeIf { it.isNotBlank() && it != "null" }
-                            ?: "Fasilitas Pengelolaan Sampah"
-
-                        val address = tags.optString("addr:full")
-                            .takeIf { it.isNotBlank() && it != "null" }
-                            ?: listOf("addr:street", "addr:suburb", "addr:city")
-                                .mapNotNull { tags.optString(it).takeIf { s -> s.isNotBlank() && s != "null" } }
-                                .joinToString(", ")
-                                .ifBlank { "Lokasi sekitar $name" }
-
-                        val tagMap = mutableMapOf<String, String>()
-                        val keys = tags.keys()
-                        while (keys.hasNext()) {
-                            val k = keys.next()
-                            tagMap[k] = tags.optString(k)
-                        }
-
-                        val catInfo = BankSampahRepository.classifyFacility(name, tagMap)
-
-                        fetchedList.add(
-                            BankFacility(
-                                id = "osm-$i-$itemLat",
-                                name = name,
-                                address = address,
-                                category = catInfo.label,
-                                dotColorHex = catInfo.primaryHex,
-                                latitude = itemLat,
-                                longitude = itemLon,
-                                operatingHours = tags.optString("opening_hours").ifBlank { "Setiap Hari, 08.00–16.00" },
-                                contact = tags.optString("phone").ifBlank { "-" },
-                                statusText = "Buka Sekarang",
-                                isOpenNow = true,
-                                acceptedCategories = "Organik, Anorganik, Daur Ulang"
-                            )
-                        )
+            if (fetched != null && fetched.isNotEmpty()) {
+                val deduplicated = BankSampahRepository.deduplicateFacilities(fetched)
+                val sorted = deduplicated
+                    .sortedBy { fac ->
+                        BankSampahRepository.calculateDistanceKm(lat, lon, fac.latitude, fac.longitude)
                     }
 
-                    val combined = (fetchedList + BankSampahRepository.defaultFacilities)
-                        .distinctBy { "${it.latitude},${it.longitude}" }
-                        .sortedBy { fac ->
-                            BankSampahRepository.calculateDistanceKm(lat, lon, fac.latitude, fac.longitude)
-                        }
+                isUsingFallback = false
+                tvLocationPrompt.visibility = View.GONE
+                allFacilities.clear()
+                allFacilities.addAll(sorted)
+                BankSampahRepository.cachedFacilities = sorted
+                currentFetchState = FetchState.SUCCESS
+                applyFiltersAndRender()
 
-                    runOnUiThread {
-                        allFacilities.clear()
-                        allFacilities.addAll(combined)
-                        applyFiltersAndRender()
-                    }
+                // Fill missing addresses in background via Geocoder on Dispatchers.IO
+                resolveMissingAddresses(sorted)
+            } else if (errorOccurred && allFacilities.isEmpty()) {
+                currentFetchState = FetchState.ERROR
+                renderErrorState()
+            } else {
+                // If 0 matching results found nearby from API
+                if (fetched != null && fetched.isEmpty()) {
+                    currentFetchState = FetchState.EMPTY
+                    renderEmptyState()
                 } else {
-                    runOnUiThread { loadFallbackFacilities() }
+                    // Fallback to verified Bandung list if offline/unavailable
+                    showFallbackWithPrompt("Menampilkan daftar terverifikasi sementara titik terdekat belum ditemukan")
                 }
-            } catch (_: Exception) {
-                runOnUiThread { loadFallbackFacilities() }
             }
         }
     }
 
+    /**
+     * Executes progressive radius query (20km -> 50km) across multiple Overpass endpoints
+     * with retry logic for 429/504 status codes.
+     */
+    private suspend fun queryStrictOverpassFacilitiesWithRetry(lat: Double, lon: Double): Pair<List<BankFacility>?, Boolean> {
+        val endpoints = listOf(
+            "https://overpass.kumi.systems/api/interpreter",
+            "https://lz4.overpass-api.de/api/interpreter",
+            "https://overpass-api.de/api/interpreter",
+            "https://z.overpass-api.de/api/interpreter"
+        )
+
+        val radiuses = listOf(20000, 50000)
+        var lastError = false
+
+        for (radius in radiuses) {
+            // Combined regex matching TPS, Bank Sampah, and Rumah Maggot
+            val query = """
+                [out:json][timeout:25];
+                (
+                  nwr(around:$radius,$lat,$lon)["name"~"bank sampah|tps|tempat penampungan sementara|bak sampah|tempat pemilah|rumah pilah|rumah maggot|maggot",i];
+                );
+                out center tags;
+            """.trimIndent()
+
+            for (endpoint in endpoints) {
+                var connection: HttpURLConnection? = null
+                try {
+                    connection = URL(endpoint).openConnection() as HttpURLConnection
+                    connection.requestMethod = "POST"
+                    connection.connectTimeout = 15000
+                    connection.readTimeout = 25000
+                    connection.doOutput = true
+                    connection.setRequestProperty(
+                        "Content-Type",
+                        "application/x-www-form-urlencoded; charset=UTF-8"
+                    )
+                    connection.setRequestProperty("User-Agent", "PilahYukApp/1.0")
+
+                    val body = "data=" + URLEncoder.encode(query, "UTF-8")
+                    connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+
+                    val code = connection.responseCode
+                    if (code in 200..299) {
+                        val response = connection.inputStream.bufferedReader().use { it.readText() }
+                        val parsed = parseOverpassJson(response)
+                        if (parsed.isNotEmpty()) {
+                            return Pair(parsed, false)
+                        }
+                    } else if (code == 429 || code == 504 || code == 503) {
+                        lastError = true
+                        delay(400)
+                    }
+                } catch (_: IOException) {
+                    lastError = true
+                } catch (_: Exception) {
+                    lastError = true
+                } finally {
+                    connection?.disconnect()
+                }
+            }
+        }
+
+        return Pair(null, lastError)
+    }
+
+    private fun parseOverpassJson(jsonText: String): List<BankFacility> {
+        val results = mutableListOf<BankFacility>()
+        try {
+            val elements = JSONObject(jsonText).getJSONArray("elements")
+            for (i in 0 until elements.length()) {
+                val item = elements.getJSONObject(i)
+                val tags = item.optJSONObject("tags") ?: continue
+                val center = item.optJSONObject("center")
+
+                val itemLat = if (item.has("lat")) item.optDouble("lat")
+                else center?.optDouble("lat") ?: Double.NaN
+                val itemLon = if (item.has("lon")) item.optDouble("lon")
+                else center?.optDouble("lon") ?: Double.NaN
+                if (!itemLat.isFinite() || !itemLon.isFinite()) continue
+
+                val rawName = tags.optString("name").trim()
+                if (rawName.isEmpty() || rawName.equals("null", ignoreCase = true)) continue
+
+                // Strictly match & classify TPS, Bank Sampah, or Rumah Maggot
+                val catInfo = BankSampahRepository.classifyStrictFacility(rawName) ?: continue
+
+                // Real address fields only (NO placeholder text)
+                val fullAddr = tags.optString("addr:full")
+                    .takeIf { it.isNotBlank() && !it.equals("null", ignoreCase = true) }
+                    ?.trim()
+
+                val realAddress = fullAddr ?: listOf(
+                    "addr:street",
+                    "addr:housenumber",
+                    "addr:suburb",
+                    "addr:district",
+                    "addr:city",
+                    "addr:postcode"
+                ).mapNotNull { key ->
+                    tags.optString(key)
+                        .takeIf { it.isNotBlank() && !it.equals("null", ignoreCase = true) }
+                        ?.trim()
+                }.joinToString(", ")
+
+                val rawHours = tags.optString("opening_hours")
+                    .takeIf { it.isNotBlank() && !it.equals("null", ignoreCase = true) }
+                val weeklyHours = BankSampahRepository.parseOpeningHoursToWeekly(rawHours)
+
+                val phone = tags.optString("phone")
+                    .ifBlank { tags.optString("contact:phone") }
+                    .takeIf { it.isNotBlank() && !it.equals("null", ignoreCase = true) }
+                    ?: "-"
+
+                val accepted = when (catInfo.label) {
+                    "Rumah Maggot" -> "Organik, Sisa Makanan"
+                    "TPS" -> "Organik, Anorganik, Residu"
+                    else -> "Anorganik, Organik"
+                }
+
+                results.add(
+                    BankFacility(
+                        id = "osm-${item.optLong("id", i.toLong())}-$i",
+                        name = rawName,
+                        address = realAddress,
+                        category = catInfo.label,
+                        dotColorHex = catInfo.primaryHex,
+                        latitude = itemLat,
+                        longitude = itemLon,
+                        operatingHours = "",
+                        contact = phone,
+                        isOpenNow = BankSampahRepository.isOpenToday(weeklyHours),
+                        acceptedCategories = accepted,
+                        weeklyHours = weeklyHours
+                    )
+                )
+            }
+        } catch (_: Exception) {
+        }
+        return results
+    }
+
+    private fun resolveMissingAddresses(facilities: List<BankFacility>) {
+        val missing = facilities.filter { it.address.isBlank() }.take(20)
+        if (missing.isEmpty() || !Geocoder.isPresent()) return
+
+        lifecycleScope.launch {
+            val resolvedMap = withContext(Dispatchers.IO) {
+                val geocoder = Geocoder(this@BankMapActivity, Locale("id", "ID"))
+                val map = mutableMapOf<String, String>()
+                for (fac in missing) {
+                    val addr = reverseGeocode(geocoder, fac.latitude, fac.longitude)
+                    if (!addr.isNullOrBlank()) {
+                        map[fac.id] = addr
+                    }
+                }
+                map
+            }
+
+            if (resolvedMap.isNotEmpty()) {
+                for (idx in allFacilities.indices) {
+                    val fac = allFacilities[idx]
+                    val newAddr = resolvedMap[fac.id]
+                    if (newAddr != null) {
+                        allFacilities[idx] = fac.copy(address = newAddr)
+                    }
+                }
+                applyFiltersAndRender()
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun reverseGeocode(geocoder: Geocoder, lat: Double, lon: Double): String? {
+        return try {
+            val addresses = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                geocoder.getFromLocation(lat, lon, 1)
+            } else {
+                geocoder.getFromLocation(lat, lon, 1)
+            }
+            addresses?.firstOrNull()?.getAddressLine(0)?.trim()?.takeIf { it.isNotEmpty() }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     private fun applyFiltersAndRender() {
+        if (isFetching) {
+            renderLoadingState()
+            return
+        }
+
+        if (currentFetchState == FetchState.ERROR) {
+            renderErrorState()
+            return
+        }
+
         val keyword = searchInput.text.toString().trim().lowercase(Locale.getDefault())
         val userLoc = currentLocation
 
         val filtered = allFacilities.filter { facility ->
             val matchesKeyword = keyword.isEmpty() ||
-                    facility.name.lowercase(Locale.getDefault()).contains(keyword) ||
-                    facility.address.lowercase(Locale.getDefault()).contains(keyword) ||
-                    facility.category.lowercase(Locale.getDefault()).contains(keyword)
+                facility.name.lowercase(Locale.getDefault()).contains(keyword) ||
+                facility.address.lowercase(Locale.getDefault()).contains(keyword) ||
+                facility.category.lowercase(Locale.getDefault()).contains(keyword)
 
             val matchesType = when (activeTypeFilter) {
                 "ALL" -> true
                 else -> facility.category.equals(activeTypeFilter, ignoreCase = true)
             }
 
-            val matchesStatus = when (activeStatusFilter) {
-                "OPEN" -> facility.isOpenNow
-                "NEAR" -> {
-                    val dist = if (userLoc != null) BankSampahRepository.calculateDistanceKm(userLoc.latitude, userLoc.longitude, facility.latitude, facility.longitude) else 999f
-                    dist <= 5.0f
-                }
-                else -> true
-            }
-
-            matchesKeyword && matchesType && matchesStatus
+            matchesKeyword && matchesType
         }.sortedBy { fac ->
             if (userLoc != null) {
-                BankSampahRepository.calculateDistanceKm(userLoc.latitude, userLoc.longitude, fac.latitude, fac.longitude)
-            } else 0f
+                BankSampahRepository.calculateDistanceKm(
+                    userLoc.latitude, userLoc.longitude, fac.latitude, fac.longitude
+                )
+            } else {
+                0f
+            }
         }
 
-        renderListView(filtered)
+        if (filtered.isEmpty()) {
+            currentFetchState = FetchState.EMPTY
+            renderEmptyState()
+        } else {
+            currentFetchState = FetchState.SUCCESS
+            renderListView(filtered)
+        }
+    }
+
+    private fun renderLoadingState() {
+        currentFetchState = FetchState.LOADING
+        listLayout.removeAllViews()
+        val density = resources.displayMetrics.density
+
+        val loadingCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(
+                (20 * density).toInt(),
+                (36 * density).toInt(),
+                (20 * density).toInt(),
+                (36 * density).toInt()
+            )
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 18 * density
+                setColor(Color.WHITE)
+                setStroke((1 * density).toInt(), Color.parseColor("#E2E8F0"))
+            }
+        }
+
+        val progressBar = ProgressBar(this).apply {
+            indeterminateTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1F6F54"))
+        }
+
+        val textTv = TextView(this).apply {
+            text = "Mencari TPS, Bank Sampah, dan Rumah Maggot terdekat..."
+            textSize = 13f
+            setTextColor(Color.parseColor("#475569"))
+            gravity = Gravity.CENTER
+            setPadding(0, (14 * density).toInt(), 0, 0)
+        }
+
+        loadingCard.addView(progressBar)
+        loadingCard.addView(textTv)
+        listLayout.addView(loadingCard)
+    }
+
+    private fun renderErrorState() {
+        currentFetchState = FetchState.ERROR
+        listLayout.removeAllViews()
+        val density = resources.displayMetrics.density
+
+        val errorCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(
+                (20 * density).toInt(),
+                (28 * density).toInt(),
+                (20 * density).toInt(),
+                (28 * density).toInt()
+            )
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 18 * density
+                setColor(Color.WHITE)
+                setStroke((1 * density).toInt(), Color.parseColor("#FECDD3"))
+            }
+        }
+
+        val titleTv = TextView(this).apply {
+            text = "Gagal memuat lokasi"
+            textSize = 15f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#14211A"))
+        }
+
+        val descTv = TextView(this).apply {
+            text = "Gagal memuat lokasi. Periksa koneksi internetmu."
+            textSize = 12.5f
+            setTextColor(Color.parseColor("#64748B"))
+            gravity = Gravity.CENTER
+            setPadding(0, (4 * density).toInt(), 0, (14 * density).toInt())
+        }
+
+        val retryBtn = Button(this).apply {
+            text = "Coba Lagi"
+            textSize = 12.5f
+            setTextColor(Color.WHITE)
+            isAllCaps = false
+            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1F6F54"))
+            setOnClickListener {
+                getUserLocation()
+            }
+        }
+
+        errorCard.addView(titleTv)
+        errorCard.addView(descTv)
+        errorCard.addView(retryBtn)
+        listLayout.addView(errorCard)
+    }
+
+    private fun renderEmptyState() {
+        currentFetchState = FetchState.EMPTY
+        listLayout.removeAllViews()
+        val density = resources.displayMetrics.density
+
+        val emptyCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(
+                (20 * density).toInt(),
+                (26 * density).toInt(),
+                (20 * density).toInt(),
+                (26 * density).toInt()
+            )
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 18 * density
+                setColor(Color.WHITE)
+                setStroke((1 * density).toInt(), Color.parseColor("#E2E8F0"))
+            }
+        }
+
+        val titleTv = TextView(this).apply {
+            text = "Lokasi tidak ditemukan"
+            textSize = 14.5f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#14211A"))
+        }
+
+        val descTv = TextView(this).apply {
+            text = "Coba ubah kata kunci pencarian atau pilih filter lain."
+            textSize = 12f
+            setTextColor(Color.parseColor("#64748B"))
+            gravity = Gravity.CENTER
+            setPadding(0, (4 * density).toInt(), 0, (14 * density).toInt())
+        }
+
+        val mapsBtn = Button(this).apply {
+            text = "Cari di Google Maps"
+            textSize = 12.5f
+            setTextColor(Color.parseColor("#1E7E53"))
+            isAllCaps = false
+            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#E3F7EC"))
+            setOnClickListener {
+                openGoogleMapsSearch()
+            }
+        }
+
+        emptyCard.addView(titleTv)
+        emptyCard.addView(descTv)
+        emptyCard.addView(mapsBtn)
+        listLayout.addView(emptyCard)
     }
 
     private fun renderListView(facilities: List<BankFacility>) {
@@ -469,175 +805,193 @@ class BankMapActivity : AppCompatActivity() {
         val density = resources.displayMetrics.density
         val userLoc = currentLocation
 
-        if (facilities.isEmpty()) {
-            val emptyCard = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                setPadding((20 * density).toInt(), (30 * density).toInt(), (20 * density).toInt(), (30 * density).toInt())
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadius = 18 * density
-                    setColor(Color.WHITE)
-                }
+        // Top Google Maps Hint/Search Action Banner
+        val gmapsBanner = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(
+                (14 * density).toInt(),
+                (10 * density).toInt(),
+                (14 * density).toInt(),
+                (10 * density).toInt()
+            )
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 14 * density
+                setColor(Color.parseColor("#E3F7EC"))
+                setStroke((1 * density).toInt(), Color.parseColor("#BCE8D0"))
             }
-
-            val iconTv = TextView(this).apply {
-                text = "🔍"
-                textSize = 32f
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                openGoogleMapsSearch()
             }
-
-            val titleTv = TextView(this).apply {
-                text = "Lokasi Tidak Ditemukan"
-                textSize = 14f
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#14211A"))
-                setPadding(0, (6 * density).toInt(), 0, (4 * density).toInt())
-            }
-
-            val descTv = TextView(this).apply {
-                text = "Coba ubah kata kunci pencarian atau reset filter kategori."
-                textSize = 12f
-                setTextColor(Color.parseColor("#64748B"))
-                gravity = Gravity.CENTER
-            }
-
-            emptyCard.addView(iconTv)
-            emptyCard.addView(titleTv)
-            emptyCard.addView(descTv)
-            listLayout.addView(emptyCard)
-            return
         }
+
+        val gmapsText = TextView(this).apply {
+            text = "Buka Google Maps untuk melihat semua titik penampungan"
+            textSize = 12f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#1E7E53"))
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+
+        val gmapsArrow = TextView(this).apply {
+            text = "Buka ›"
+            textSize = 12f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#1F6F54"))
+        }
+
+        gmapsBanner.addView(gmapsText)
+        gmapsBanner.addView(gmapsArrow)
+        listLayout.addView(
+            gmapsBanner,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = (14 * density).toInt()
+            }
+        )
 
         facilities.forEach { facility ->
             val isSelected = facility.id == selectedFacilityId
             val distKm = if (userLoc != null) {
-                BankSampahRepository.calculateDistanceKm(userLoc.latitude, userLoc.longitude, facility.latitude, facility.longitude)
-            } else null
-
-            val catInfo = BankSampahRepository.classifyFacility(facility.name)
+                BankSampahRepository.calculateDistanceKm(
+                    userLoc.latitude, userLoc.longitude, facility.latitude, facility.longitude
+                )
+            } else {
+                null
+            }
 
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding((14 * density).toInt(), (14 * density).toInt(), (14 * density).toInt(), (14 * density).toInt())
+                setPadding(
+                    (14 * density).toInt(),
+                    (14 * density).toInt(),
+                    (14 * density).toInt(),
+                    (14 * density).toInt()
+                )
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.RECTANGLE
                     cornerRadius = 18 * density
                     setColor(Color.WHITE)
-                    if (isSelected) {
-                        setStroke((2 * density).toInt(), Color.parseColor("#1F6F54"))
-                    } else {
-                        setStroke((1 * density).toInt(), Color.parseColor("#E2E8F0"))
-                    }
+                    setStroke(
+                        ((if (isSelected) 1.5f else 1f) * density).toInt(),
+                        Color.parseColor(if (isSelected) "#1F6F54" else "#E2E8F0")
+                    )
                 }
-                elevation = 3 * density
+                elevation = 2 * density
                 isClickable = true
                 isFocusable = true
-
                 setOnClickListener {
                     selectedFacilityId = facility.id
                     applyFiltersAndRender()
-                    showLocationBottomSheet(facility, distKm)
+                    LocationDetailSheetHelper.show(this@BankMapActivity, facility, distKm)
                 }
             }
 
-            // Top Row: Circular Icon Badge + Distance Badge + Status Badge
+            // Top row: Category dot badge + Distance (if GPS active)
             val topRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
             }
 
-            val iconBadge = FrameLayout(this).apply {
-                layoutParams = LinearLayout.LayoutParams((38 * density).toInt(), (38 * density).toInt())
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(Color.parseColor(catInfo.bgHex))
-                }
+            val badgeBgHex = when (facility.category) {
+                "TPS" -> "#FEF3C7"
+                "Rumah Maggot" -> "#DCFCE7"
+                else -> "#E3F7EC"
             }
 
-            val iconIv = ImageView(this).apply {
-                layoutParams = FrameLayout.LayoutParams((20 * density).toInt(), (20 * density).toInt()).apply {
-                    gravity = Gravity.CENTER
-                }
-                setImageResource(catInfo.iconRes)
-            }
-            iconBadge.addView(iconIv)
-
-            val infoCol = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginStart = (10 * density).toInt()
-                }
-            }
-
-            val distPill = TextView(this).apply {
-                text = BankSampahRepository.formatDistanceShort(distKm)
+            val catBadge = TextView(this).apply {
+                text = facility.category
                 textSize = 11f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#1F6F54"))
-                setPadding((8 * density).toInt(), (3 * density).toInt(), (8 * density).toInt(), (3 * density).toInt())
+                setTextColor(Color.parseColor(facility.dotColorHex))
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.RECTANGLE
                     cornerRadius = 999 * density
-                    setColor(Color.parseColor("#EBF5F0"))
+                    setColor(Color.parseColor(badgeBgHex))
                 }
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            }
-            infoCol.addView(distPill)
-
-            val statusTv = TextView(this).apply {
-                text = if (facility.isOpenNow) "• Buka" else "• Tutup"
-                textSize = 10.5f
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(if (facility.isOpenNow) Color.parseColor("#15803D") else Color.parseColor("#94A3B8"))
-                setPadding((8 * density).toInt(), (3 * density).toInt(), (8 * density).toInt(), (3 * density).toInt())
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadius = 999 * density
-                    setColor(if (facility.isOpenNow) Color.parseColor("#DCFCE7") else Color.parseColor("#F1F5F9"))
-                }
+                setPadding(
+                    (10 * density).toInt(),
+                    (3 * density).toInt(),
+                    (10 * density).toInt(),
+                    (3 * density).toInt()
+                )
             }
 
-            topRow.addView(iconBadge)
-            topRow.addView(infoCol)
-            topRow.addView(statusTv)
+            val spacer = View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+            }
 
-            // Facility Name
+            topRow.addView(catBadge)
+            topRow.addView(spacer)
+
+            val distShort = BankSampahRepository.formatDistanceShort(distKm)
+            if (distShort.isNotEmpty()) {
+                val distTv = TextView(this).apply {
+                    text = distShort
+                    textSize = 11.5f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(Color.parseColor("#1F6F54"))
+                }
+                topRow.addView(distTv)
+            }
+
             val nameTv = TextView(this).apply {
                 text = facility.name
                 textSize = 14.5f
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(Color.parseColor("#14211A"))
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = (10 * density).toInt()
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = (8 * density).toInt()
                 }
             }
 
-            // Truncated Address
+            val hasRealAddress = facility.address.isNotBlank()
             val addressTv = TextView(this).apply {
-                text = facility.address
+                text = if (hasRealAddress) facility.address else "Alamat lengkap belum tersedia"
                 textSize = 12f
-                setTextColor(Color.parseColor("#64748B"))
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                setTextColor(Color.parseColor(if (hasRealAddress) "#64748B" else "#94A3B8"))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
                     topMargin = (3 * density).toInt()
                 }
             }
 
-            // Bottom Row: Left side colored-dot category label, Right side "Detail ›" link
             val bottomRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = (12 * density).toInt()
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = (10 * density).toInt()
                 }
             }
 
-            val dotLabel = TextView(this).apply {
-                text = "● ${facility.category}"
+            val hoursSummary = when {
+                facility.weeklyHours == null -> "Jam operasional belum tersedia"
+                else -> {
+                    val today = facility.weeklyHours[BankSampahRepository.todayDayIndex()]
+                    if (today.isClosed) "Hari ini: Tutup" else "Hari ini: ${today.hours}"
+                }
+            }
+            val hoursTv = TextView(this).apply {
+                text = hoursSummary
                 textSize = 11.5f
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor(facility.dotColorHex))
+                setTextColor(Color.parseColor("#64748B"))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
 
@@ -649,11 +1003,11 @@ class BankMapActivity : AppCompatActivity() {
                 setOnClickListener {
                     selectedFacilityId = facility.id
                     applyFiltersAndRender()
-                    showLocationBottomSheet(facility, distKm)
+                    LocationDetailSheetHelper.show(this@BankMapActivity, facility, distKm)
                 }
             }
 
-            bottomRow.addView(dotLabel)
+            bottomRow.addView(hoursTv)
             bottomRow.addView(detailLink)
 
             card.addView(topRow)
@@ -663,69 +1017,43 @@ class BankMapActivity : AppCompatActivity() {
 
             listLayout.addView(
                 card,
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
                     bottomMargin = (10 * density).toInt()
                 }
             )
         }
     }
 
-    private fun showLocationBottomSheet(facility: BankFacility, distanceKm: Float?) {
-        val dialog = BottomSheetDialog(this)
-        val view = layoutInflater.inflate(R.layout.bottom_sheet_location_detail, null)
-        dialog.setContentView(view)
-        dialog.setCanceledOnTouchOutside(true)
-        prepareSheetContainer(dialog)
-
-        view.findViewById<ImageButton>(R.id.btnCloseLocationSheet).setOnClickListener {
-            dialog.dismiss()
+    private fun openGoogleMapsSearch() {
+        val queryText = when (activeTypeFilter) {
+            "TPS" -> "TPS Tempat Penampungan Sementara terdekat"
+            "Bank Sampah" -> "Bank Sampah terdekat"
+            "Rumah Maggot" -> "Rumah Maggot terdekat"
+            else -> "TPS Bank Sampah Rumah Maggot terdekat"
         }
 
-        val tvCat = view.findViewById<TextView>(R.id.tvSheetLocationCategory)
-        tvCat.text = "● ${facility.category}"
-        tvCat.setTextColor(Color.parseColor(facility.dotColorHex))
-
-        val tvStatus = view.findViewById<TextView>(R.id.tvSheetLocationStatus)
-        tvStatus.text = if (facility.isOpenNow) "• Buka Sekarang" else "• Tutup"
-        tvStatus.setTextColor(if (facility.isOpenNow) Color.parseColor("#15803D") else Color.parseColor("#94A3B8"))
-
-        view.findViewById<TextView>(R.id.tvSheetLocationName).text = facility.name
-        view.findViewById<TextView>(R.id.tvSheetLocationDistance).text = BankSampahRepository.formatDistance(distanceKm)
-        view.findViewById<TextView>(R.id.tvSheetLocationAddress).text = facility.address
-        view.findViewById<TextView>(R.id.tvSheetLocationHours).text = "${facility.operatingHours} • Telp: ${facility.contact}"
-
-        val tvCategories = view.findViewById<TextView>(R.id.tvSheetLocationCategories)
-        if (tvCategories != null) {
-            tvCategories.text = "• ${facility.acceptedCategories}"
+        val loc = currentLocation
+        val geoUri = if (loc != null) {
+            Uri.parse("geo:${loc.latitude},${loc.longitude}?q=${Uri.encode(queryText)}")
+        } else {
+            Uri.parse("geo:0,0?q=${Uri.encode(queryText)}")
         }
 
-        view.findViewById<Button>(R.id.btnCopyAddress).setOnClickListener {
-            val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-            val clip = ClipData.newPlainText("Alamat Bank Sampah", facility.address)
-            clipboard.setPrimaryClip(clip)
-            Toast.makeText(this, "Alamat tersalin ke papan klip", Toast.LENGTH_SHORT).show()
+        val mapIntent = Intent(Intent.ACTION_VIEW, geoUri).apply {
+            setPackage("com.google.android.apps.maps")
         }
 
-        view.findViewById<Button>(R.id.btnOpenMaps).setOnClickListener {
-            val destination = "${facility.latitude},${facility.longitude}"
-            val uri = Uri.parse("https://www.google.com/maps/dir/?api=1&destination=${Uri.encode(destination)}&travelmode=driving")
+        try {
+            startActivity(mapIntent)
+        } catch (_: Exception) {
+            val webUri = Uri.parse("https://www.google.com/maps/search/?api=1&query=${Uri.encode(queryText)}")
             try {
-                startActivity(Intent(Intent.ACTION_VIEW, uri))
+                startActivity(Intent(Intent.ACTION_VIEW, webUri))
             } catch (_: Exception) {
-                Toast.makeText(this, "Tidak dapat membuka Google Maps.", Toast.LENGTH_SHORT).show()
             }
-        }
-
-        dialog.show()
-    }
-
-    private fun prepareSheetContainer(dialog: BottomSheetDialog) {
-        val sheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-        sheet?.setBackgroundColor(Color.TRANSPARENT)
-        if (sheet != null) {
-            val behavior = BottomSheetBehavior.from(sheet)
-            behavior.skipCollapsed = true
-            behavior.state = BottomSheetBehavior.STATE_EXPANDED
         }
     }
 
@@ -733,9 +1061,9 @@ class BankMapActivity : AppCompatActivity() {
         locationListener?.let {
             try {
                 locationManager.removeUpdates(it)
-            } catch (_: Exception) {}
+            } catch (_: Exception) {
+            }
         }
-        executor.shutdownNow()
         super.onDestroy()
     }
 }
